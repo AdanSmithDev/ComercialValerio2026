@@ -1,0 +1,94 @@
+# Trazabilidad canónica
+
+La matriz enlaza RF, CU, interfaz Laravel, API y prueba. «Posterior» indica que el contrato API se diseñará cuando ese RF entre en alcance; no autoriza inventar rutas. El PDF exige probar tres endpoints, pero su selección queda pendiente del futuro contrato OpenAPI.
+
+| RF | CU | UI web / proceso Laravel | API v1 | Prueba |
+|---|---|---|---|---|
+| RF-001 | CU-01 | `/login`, sesión, Policy de Administrador | No expuesta inicialmente | AT-RF-001 |
+| RF-002 | CU-01 | `/login`, sesión, Policy de Empleado | No expuesta inicialmente | AT-RF-002 |
+| RF-003 | CU-01, CU-45 | LoginAction, RateLimiter, parámetros | Posterior | AT-RF-003 |
+| RF-004 | CU-01, CU-03 | AccessLog append-only | Posterior | AT-RF-004 |
+| RF-005 | CU-03 | `admin.access-log.index` | Posterior, Administrador | AT-RF-005 |
+| RF-006 | CU-04 | `admin.employees.*` | Posterior | AT-RF-006 |
+| RF-007 | CU-05 | `admin.employees.edit/update` | Posterior | AT-RF-007 |
+| RF-008 | CU-06 | acción activar/desactivar empleado | Posterior | AT-RF-008 |
+| RF-009 | CU-07 | acción credenciales | Posterior | AT-RF-009 |
+| RF-010 | CU-09 | `customers.create/store` | Posterior | AT-RF-010 |
+| RF-011 | CU-10 | `customers.edit/update` | Posterior | AT-RF-011 |
+| RF-012 | CU-11 | acción activar/desactivar cliente | Posterior | AT-RF-012 |
+| RF-013 | CU-13 y listados | filtros de clientes/empleados | Posterior | AT-RF-013 |
+| RF-014 | CU-14 | `admin.categories.create/store` | Posterior | AT-RF-014 |
+| RF-015 | CU-15 | `admin.categories.edit/update` | Posterior | AT-RF-015 |
+| RF-016 | CU-16 | acción desactivar categoría | Posterior | AT-RF-016 |
+| RF-017 | CU-19 | `admin.products.create/store` | Posterior | AT-RF-017 |
+| RF-018 | CU-20 | formulario Producto Vestimenta | Posterior | AT-RF-018 |
+| RF-019 | CU-21 | formulario Producto Fraccionable | Posterior | AT-RF-019 |
+| RF-020 | CU-22 | `admin.products.edit/update` | Posterior | AT-RF-020 |
+| RF-021 | CU-23 | edición de tallas | Posterior | AT-RF-021 |
+| RF-022 | CU-24 | edición de presentaciones | Posterior | AT-RF-022 |
+| RF-023 | CU-18 | `products.index`, filtros | Posterior; ruta no definida | AT-RF-023 |
+| RF-024 | CU-18 | `products.index/show` | Posterior; ruta no definida | AT-RF-024 |
+| RF-025 | CU-25 | acción admin activar/desactivar producto | Posterior | AT-RF-025 |
+| RF-026 | CU-08/12/17/26 | Actions de eliminación con Policy | Posterior | AT-RF-026 |
+| RF-027 | CU-27 | `inventory.index`, entrada | Posterior | AT-RF-027 |
+| RF-028 | CU-28 | ajuste administrativo | Posterior | AT-RF-028 |
+| RF-029 | CU-29 | `admin.inventory.movements.index` | Posterior, Administrador | AT-RF-029 |
+| RF-030 | CU-30 | `sales.create/store`, RegisterSaleAction | Posterior; ruta no definida | AT-RF-030 |
+| RF-031 | CU-32 | job de comprobante/WhatsApp | Posterior | AT-RF-031 |
+| RF-032 | CU-41 | `sales.index`, `orders.index` | Posterior | AT-RF-032 |
+| RF-033 | CU-31 | CancelSaleAction | Posterior | AT-RF-033 |
+| RF-034 | CU-34 | `orders.create/store` | Posterior | AT-RF-034 |
+| RF-035 | CU-35 | `orders.edit/update` | Posterior | AT-RF-035 |
+| RF-036 | CU-38 | DeliverOrderAction | Posterior | AT-RF-036 |
+| RF-037 | CU-37 | `orders.special.create/store` | Posterior | AT-RF-037 |
+| RF-038 | CU-36 | CancelOrderAction | Posterior | AT-RF-038 |
+| RF-039 | Proceso automático + admin | EvaluateStockThresholdAction, dashboard | Posterior | AT-RF-039 |
+| RF-040 | CU-33 | descarga autorizada de comprobante | Posterior | AT-RF-040 |
+| RF-041 | CU-39 | descarga autorizada de orden | Posterior | AT-RF-041 |
+| RF-042 | CU-40 | `sales.show`/`orders.show` | Posterior; ruta no definida | AT-RF-042 |
+| RF-043 | CU-44 | `admin.reports.rotation` | Posterior | AT-RF-043 |
+| RF-044 | CU-13 | historial en `customers.show` | Posterior | AT-RF-044 |
+| RF-045 | CU-45 | `admin.settings.index/update` | Posterior, Administrador | AT-RF-045 |
+| RF-046 | CU-42 | `admin.reports.daily` + job | Posterior | AT-RF-046 |
+| RF-047 | CU-43 | `admin.reports.monthly` + job | Posterior | AT-RF-047 |
+| RF-048 | CU-30, CU-34 | cálculo server-side de ítems | Posterior; rutas no definidas | AT-RF-048 |
+
+## Trazabilidad no funcional
+
+| RNF | Implementación Laravel | Herramientas/evidencia |
+|---|---|---|
+| RNF-001 | middleware/correlation ID, queries indexadas, colas para tareas pesadas | Pest, profiling, PHP Metrics y pruebas de carga específicas |
+| RNF-002 | backups SQL Server, storage privado y procedimiento de restauración | simulacro AT-RNF-002 y evidencia operativa |
+| RNF-003 | Auth session, Argon2id, Policies, CSRF, RateLimiter, AccessLog | Pest Feature + análisis estático/seguridad |
+| RNF-004 | Blade/Tailwind/Vite, accesibilidad y responsive | Playwright Chromium/Firefox/WebKit + SUS |
+| RNF-005 | Actions/Domain/Models/Policies y toolchain obligatoria | Pest, Coverage, Type Coverage, Larastan/PHPStan, Pint, Rector, PHP Metrics |
+| RNF-006 | API Resources bajo `/api/v1`, Sanctum planificado | pruebas Feature de contrato y al menos 3 endpoints |
+
+## Inconsistencias resueltas
+
+| ID | Inconsistencia original | Resolución canónica | Estado |
+|---|---|---|---|
+| DP-001 | Java/Swing/JAX-RS/WildFly frente a repositorio Laravel | Laravel 13/PHP 8.5, monolito modular web Blade/Tailwind/Vite | Resuelta - ADR-0001 |
+| DP-002 | RF-004/RF-005 apuntan a RF-049 inexistente | Se relacionan entre sí; no se crea RF-049 | Resuelta |
+| DP-003 | Tabla del PDF intercambia RF-043…048 | Prevalecen cuadros: 043 Rotación, 044 Cliente, 045 Parámetros, 046 Diario, 047 Mensual, 048 Mayorista | Resuelta |
+| DP-004 | CU-19 titulado «Editar empleado» | CU-19 Registrar producto unidad fija | Resuelta |
+| DP-005 | CU-32 parte de Venta Cancelada | Solo Venta Completada o Pedido Entregado genera comprobante | Resuelta |
+| DP-006 | RF-025 vs CU-25 sobre desactivar producto | Solo Administrador muta producto; ambos consultan | Resuelta - BR-043 |
+| DP-007 | CU-12 permite Empleado, RF-026 exige Administrador | Eliminación definitiva solo Administrador | Resuelta - BR-042 |
+| DP-008 | Actor Empleado aparece en CU-18…25 | CU-18 consulta compartida; CU-19…26/mutaciones solo Administrador | Resuelta |
+| DP-009 | Detalle no conserva Presentación | FK opcional + snapshots de variante/cantidad base/precio | Resuelta - BR-049 |
+| DP-010 | Bitácora inalterable con cascade delete | AccessLog append-only, user nullable, FK restrictiva y desactivación | Resuelta - BR-050 |
+| DP-011 | IP fija en diagrama | URLs/secretos son variables de entorno; ninguna IP en código/docs operativas | Resuelta |
+| DP-012 | Efectivo/Medios Digitales vs Yape/tarjeta | Métodos: Efectivo, Yape, Tarjeta, Transferencia; categoría de reporte separada | Resuelta - BR-045 |
+| DP-013 | Cargo, vale, descuento e impuesto sin fórmula | Cargo/descuento fijos parametrizados; impuesto cero por documento no fiscal | Resuelta - BR-046…048 |
+| DP-014 | Estado genérico y precedencia de umbral | Enums explícitos; InactiveManual prevalece sobre InactiveThreshold | Resuelta - BR-051 |
+| DP-015 | OrdenCompra mezcla cabecera/línea | PurchaseOrder + PurchaseOrderItem versionados por edición | Resuelta |
+| DP-016 | RNF exige escritorio/JAR | UI web responsive y compatibilidad por navegadores/Playwright | Resuelta |
+| DP-017 | DDD estricto vs convenciones Laravel | DDD pragmático: Actions/Domain selectivo/Eloquent directo | Resuelta - ADR-0001 |
+| DP-018 | SQLite actual vs SQL Server del PDF | SQLite local/rápido; SQL Server producción e integración | Resuelta - ADR-0002 |
+| DP-019 | Excepción ambigua del usuario `admin` | Cuenta raíz protegida; sin excepción para pares/superiores | Resuelta - BR-052 |
+| DP-020 | API exigida sin contrato | Se fija estrategia `/api/v1`; la selección de tres endpoints y sus rutas requiere diseño OpenAPI previo | Estrategia resuelta; contrato pendiente - ADR-0003 |
+
+## Estado de implementación
+
+Los RF/CU/RNF permanecen **No implementados** hasta que existan código y pruebas. Las resoluciones anteriores están aceptadas como diseño y deben aplicarse durante el desarrollo.
