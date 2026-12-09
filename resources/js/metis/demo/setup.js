@@ -1,11 +1,13 @@
 import { getChart, getRows, getStatistics, getStatusBreakdown } from './fixtures.js';
 import { createRegistry } from './registry.js';
+import { pointOfSale } from './point-of-sale.js';
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
 export const chartFor = route => (type, days, id) => getChart(route, type, days, id);
 
 export function registerDemo(Alpine, route) {
+    if (route === 'sales.create') Alpine.data('pointOfSale', pointOfSale);
     Alpine.data('demoRegistry', createRegistry(route));
     Alpine.data('demoDashboard', () => ({ orders: getRows('orders.index').slice(0, 5) }));
     Alpine.data('demoBreakdown', () => ({ statuses: getStatusBreakdown(route) }));

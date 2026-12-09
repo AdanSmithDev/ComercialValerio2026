@@ -12,6 +12,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ProductCatalogController;
+use App\Http\Controllers\SalesPreviewController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -72,7 +73,7 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function (): void {
 
     Route::middleware('can:preview-metis')->group(function (): void {
         Route::view('/sales', 'sales.index')->name('sales.index');
-        Route::view('/sales/create', 'sales.create')->name('sales.create');
+        Route::get('/sales/create', SalesPreviewController::class)->name('sales.create');
         Route::view('/orders', 'orders.index')->name('orders.index');
         Route::view('/orders/create', 'orders.create', ['special' => false])->name('orders.create');
         Route::view('/orders/special/create', 'orders.create', ['special' => true])->name('orders.special.create');

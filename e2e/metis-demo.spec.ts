@@ -42,7 +42,7 @@ test('RNF-004 muestra los gráficos y las interacciones de la tabla de ventas', 
     await expect(dialog).toBeHidden();
 });
 
-test('RNF-004 usa la cuadrícula de Metis y conserva el borrador solo en memoria', async ({ page }) => {
+test('RNF-004 usa la cuadrícula de Metis y conserva los límites de la demostración', async ({ page }) => {
     test.setTimeout(75_000);
     await signIn(page);
     await page.goto('/products?metis_demo=1');
@@ -67,19 +67,6 @@ test('RNF-004 usa la cuadrícula de Metis y conserva el borrador solo en memoria
     await form.getByRole('button', { name: 'Validar muestra' }).click();
     await expect(form.getByText('Muestra validada en esta pantalla.')).toBeVisible();
 
-    await page.goto('/sales?metis_demo=1');
-    await page.getByRole('link', { name: 'Nueva venta' }).click();
-    await expect(page).toHaveURL(/\/sales\/create\?metis_demo=1$/);
-    await page.getByRole('button', { name: 'Agregar producto' }).click();
-    const product = page.getByRole('dialog', { name: 'Agregar producto' });
-    await product.getByLabel('Producto de prueba').selectOption('PR-001');
-    await product.getByLabel('Cantidad de prueba').fill('2');
-    await product.getByRole('button', { name: 'Agregar a la muestra' }).click();
-    await expect(page.getByRole('row', { name: /Arroz extra.*10/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Revisar simulación' }).click();
-    await expect(page.getByText(/Simulación completada/)).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole('button', { name: 'Revisar simulación' })).toBeDisabled();
     expect((await page.goto('/sales'))?.status()).toBe(404);
     await expect(page.getByText('Demostración local.')).toHaveCount(0);
     await expect(page.getByText('VT-001')).toHaveCount(0);

@@ -28,6 +28,22 @@
             </div>
 
             <div class="navbar-nav flex-row">
+                @metisDemo
+                    @if (request()->routeIs('sales.create'))
+                        <a class="btn pos-header-link" href="{{ route('sales.index', ['metis_demo' => 1]) }}">
+                            <i class="bi bi-list-check" aria-hidden="true"></i><span class="d-none d-sm-inline ms-2">Ventas</span>
+                            <span class="visually-hidden d-sm-none">Ventas</span>
+                        </a>
+                        <a class="btn pos-header-link" href="{{ route('dashboard') }}">
+                            <x-icon name="dashboard" /><span class="d-none d-sm-inline ms-2">Dashboard</span>
+                            <span class="visually-hidden d-sm-none">Dashboard</span>
+                        </a>
+                    @else
+                        <a class="btn valerio-pos-link" href="{{ route('sales.create', ['metis_demo' => 1]) }}">
+                            <x-icon name="cart" /><span class="ms-2">Caja</span>
+                        </a>
+                    @endif
+                @endmetisDemo
                 <div>
                     <x-layout.theme-toggle class="btn btn-outline-secondary me-2" />
                 </div>
@@ -37,6 +53,7 @@
                     <i class="bi bi-arrows-fullscreen icon-hover" aria-hidden="true"></i>
                 </button>
                 @metisDemo
+                @unless (request()->routeIs('sales.create'))
                 <div class="dropdown me-2">
                     <button class="btn btn-outline-secondary position-relative" type="button" data-bs-toggle="dropdown" data-metis-action disabled
                             aria-expanded="false" aria-label="Notificaciones">
@@ -47,6 +64,7 @@
                         <li><span class="dropdown-item-text text-body-secondary">Sin notificaciones disponibles.</span></li>
                     </ul>
                 </div>
+                @endunless
                 @endmetisDemo
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary d-flex align-items-center" type="button" data-bs-toggle="dropdown" data-metis-action disabled

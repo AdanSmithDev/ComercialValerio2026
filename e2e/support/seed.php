@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\GenericCustomerSeeder;
 use Database\Seeders\LocalSampleDataSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
@@ -35,4 +36,5 @@ User::factory()->create(['name' => 'Administrador E2E', 'username' => 'e2e-admin
 User::factory()->create(['name' => 'Empleado E2E', 'username' => 'e2e-employee', 'role' => 'Employee', 'is_active' => true]);
 User::factory()->count(16)->create(['role' => 'Employee', 'is_active' => true]);
 
+$app->call([$app->make(GenericCustomerSeeder::class), 'run']);
 $app->call([$app->make(LocalSampleDataSeeder::class), 'run']);
