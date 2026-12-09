@@ -2,7 +2,7 @@
 
 ## Decisión de experiencia
 
-La aplicación será web, renderizada con Blade, estilizada con Tailwind CSS 4 y empaquetada con Vite 8. Se reemplazan Forms/Dialogs Swing por páginas, componentes Blade y modales accesibles. El diseño es desktop-first para caja/administración y responsive para consulta en tablet; no se crea SPA.
+La aplicación será web, renderizada con Blade, estilizada con Bootstrap 5.3 y la plantilla Metis, y empaquetada con Vite 8. Se reemplazan Forms/Dialogs Swing por páginas, componentes Blade y modales accesibles. El diseño es desktop-first para caja/administración y responsive para consulta en tablet; no se crea SPA.
 
 ## Navegación canónica
 
@@ -18,6 +18,7 @@ La aplicación será web, renderizada con Blade, estilizada con Tailwind CSS 4 y
 | `/admin/products` | `admin.products.index` | Mutaciones de productos | Administrador |
 | `/inventory` | `inventory.index` | Disponibilidad e ingreso | Ambos |
 | `/admin/inventory/movements` | `admin.inventory.movements.index` | Historial y ajustes | Administrador |
+| `/admin/inventory/alerts` | `admin.inventory.alerts.index` | Alertas de stock y procesamiento | Administrador |
 | `/sales` | `sales.index` | Seguimiento de ventas | Ambos |
 | `/sales/create` | `sales.create` | Nueva venta | Ambos |
 | `/orders` | `orders.index` | Seguimiento de pedidos | Ambos |
@@ -101,6 +102,12 @@ El paso lógico puede contener varias interacciones en la misma página. Doble e
 - Ambos registran/cancelan ventas y pedidos y entregan pedidos.
 - Empleados, bitácora, parámetros, reportes y mutaciones de catálogo son exclusivos de Administrador.
 
-## Pendientes de diseño visual, no funcional
+## Base visual vigente
 
-Colores, logotipo final, composición exacta de dashboards y contenido gráfico se definirán durante diseño UI. No modifican rutas, permisos, RF ni flujos anteriores.
+El login dividido y el dashboard siguen la plantilla Metis de `C:/Projects/metis-v1.0.0`. Blade conserva dos layouts (`resources/views/layouts/guest.blade.php` y `app.blade.php`); `components/layout/` contiene la navegación y la barra superior, `components/ui/` las tarjetas, y `config/ui.php` enumera los módulos. Cada nueva página de negocio vive en su carpeta de vistas y reutiliza el layout autenticado. Solo se añaden enlaces cuando la ruta y sus permisos estén implementados.
+
+El dashboard operativo cuenta clientes registrados, excluye al Cliente Genérico y muestra los productos por modalidad en un gráfico animado. El Administrador también ve el total de alertas pendientes. El buscador toma sus entradas del mismo menú visible para el rol de sesión. La [etapa 03](../../06-aprendizaje/etapa-03/README.md) conserva el historial de la integración de Metis.
+
+La interfaz operativa publica clientes, catálogo e ingresos de inventario para ambos roles. El Administrador también puede gestionar empleados, categorías y productos, consultar la bitácora y editar parámetros. En Inventario el Administrador registra ajustes y consulta movimientos y alertas. Las pantallas comerciales y de reportes se publicarán junto con sus flujos.
+
+Las maquetas solo se ejecutan en el entorno `testing` para las pruebas visuales. El servidor local usa las vistas operativas y los recursos compilados de Metis. Para publicar un módulo, implementar su flujo y pruebas, trasladar sus rutas al grupo operativo correspondiente y actualizar la [trazabilidad](../../01-requirements/traceability.md).

@@ -64,8 +64,16 @@ Flujos mínimos: login/bloqueo, permisos, cliente, consulta producto, entrada/aj
 
 Cada ciclo conserva commit, entorno, motor de base/navegador, semilla, resultados `AT-*`, cobertura, type coverage, PHPStan, Pint, Rector, PHP Metrics, build, Playwright, métricas p95, defectos y decisión de liberación.
 
-## Estado actual
+## Historial de la etapa 01
 
-Las herramientas están instaladas, pero aún faltan archivos/configuración de Larastan/PHPStan y Rector y scripts agregados de calidad. Documentarlos no equivale a implementarlos; se crearán al iniciar el desarrollo con autorización de archivos no Markdown.
+El estado de las verificaciones y el alcance de las herramientas actuales están en [tooling.md](tooling.md#auditoría-y-control-del-proyecto).
+
+Etapa 01 verificada localmente el 2026-12-03: existen `phpstan.neon`, `rector.php`, scripts de calidad y pruebas de credenciales. La suite PHP tiene 6 casos y 15 aserciones, con cobertura de código y de tipos del 100 % sobre las tres clases actuales de `app/`. Esto no mide cumplimiento de los RF de negocio.
+
+Playwright tiene 2 casos básicos (inicio y salud), ejecutados en 4 perfiles: 8 comprobaciones. La comprobación de salud no demuestra disponibilidad mensual ni recuperación. El perfil tablet usa Chromium y no sustituye una prueba en un iPad físico.
+
+El pipeline `.github/workflows/quality.yml` instala los lockfiles, audita dependencias, ejecuta calidad PHP, build y E2E, y conserva reportes durante 14 días. La ejecución en GitHub queda pendiente de publicar los cambios con autorización; verificar localmente no prueba que el runner remoto haya pasado.
+
+Se mantienen pendientes las pruebas funcionales, SQL Server, concurrencia, accesibilidad completa, carga, backups y recuperación. Recorrido y resultados: [README educativo de etapa 01](../06-aprendizaje/etapa-01/README.md).
 
 Referencia: [pruebas y cobertura en Laravel 13](https://laravel.com/docs/13.x/testing).

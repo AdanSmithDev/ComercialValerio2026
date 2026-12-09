@@ -10,7 +10,7 @@ El monolito modular reduce complejidad operativa para un negocio con hasta tres 
 
 ```mermaid
 flowchart LR
-    B["Navegador\nBlade + Tailwind + JavaScript"] -->|HTTPS| L["Aplicación Laravel 13\nWeb + API v1 + Actions + Domain"]
+    B["Navegador\nBlade + Bootstrap + JavaScript"] -->|HTTPS| L["Aplicación Laravel 13\nWeb + API v1 + Actions + Domain"]
     L -->|Eloquent / PDO SQLSRV| S["Microsoft SQL Server"]
     L --> Q["Cola y scheduler"]
     Q --> F["PDF / WhatsApp / reportes"]
@@ -61,7 +61,7 @@ database/
   seeders/
 resources/
   views/<module>/                # páginas y componentes Blade
-  css/ and js/                   # Tailwind/Vite y comportamiento progresivo
+  css/ and js/                   # Metis/Bootstrap/Vite y comportamiento progresivo
 routes/
   web.php                        # UI con sesión
   api.php                        # API /api/v1
@@ -111,7 +111,7 @@ Todas las operaciones deben ser idempotentes ante doble clic/reintento HTTP medi
 
 ## UI y API
 
-- UI: Blade renderizado en servidor, Tailwind CSS 4, Vite 8 y JavaScript progresivo. No SPA.
+- UI: Blade renderizado en servidor, Bootstrap 5.3 con Metis, Vite 8 y JavaScript progresivo. No SPA.
 - API: criterios iniciales en `docs/03-design/api/contract.md`; las rutas requieren contrato OpenAPI previo y no son una dependencia interna obligatoria de la UI.
 - La misma Action de aplicación sirve a Controller web y API para evitar reglas duplicadas.
 - WhatsApp y PDF se exponen mediante contratos de infraestructura y Jobs; la elección del proveedor requiere aprobación de dependencia.

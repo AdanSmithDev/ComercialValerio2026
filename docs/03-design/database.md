@@ -2,57 +2,94 @@
 
 ## Decisión
 
-El esquema se define mediante migraciones Laravel y relaciones Eloquent. Microsoft SQL Server es la base objetivo de producción; SQLite en memoria es la suite rápida actual. No se ejecutará el script destructivo `DROP TABLE` del PDF ni se copiarán funciones, triggers o cascadas incompatibles con la auditoría.
+Las migraciones Laravel definen el esquema operativo. PostgreSQL 16 permite el desarrollo local con datos persistidos, SQLite en memoria ejecuta la suite rápida y Microsoft SQL Server es el motor objetivo de producción.
 
-La nomenclatura canónica es `snake_case`, tablas plurales, claves `id` y timestamps Laravel. Estados/tipos estables se representan con enums PHP respaldados por string y columnas explícitas.
+Las tablas operativas usan nombres plurales en `snake_case`. Ventas y pedidos comparten la clave primaria de su transacción. Los estados y tipos tienen valores estables en columnas de texto verificadas por la base. Las tablas `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens` y `sessions` sirven a Laravel.
+
+## Auditoría del esquema anterior
+
+La base local tenía 40 tablas en `public`. Quince pertenecían a Laravel. Las otras 25 estaban vacías y traían un diseño distinto, con entidades duplicadas como `persona` y `people`, una orden que mezclaba cabecera y detalle y almacenamiento de PDF en la base. La migración de PostgreSQL mueve ese conjunto a `valerio_legacy` con sus índices, secuencias, claves y dos funciones. Comprueba su estructura, que las tablas estén vacías y que sus claves foráneas pertenezcan al mismo conjunto antes de moverlas. Laravel trabaja en `public`, donde hay 22 tablas de dominio y 8 de infraestructura.
+
+## Diagrama de entidades
+
+```mermaid
+erDiagram
+    PEOPLE |o--o| USERS : identidad
+    PEOPLE ||--o| CUSTOMERS : identidad
+    USERS |o--o{ ACCESS_LOGS : autentica
+    USERS |o--o{ SYSTEM_PARAMETERS : actualiza
+    CATEGORIES ||--o{ PRODUCTS : agrupa
+    PRODUCTS ||--o{ PRODUCT_SIZES : tallas
+    PRODUCTS ||--o{ PRODUCT_PRESENTATIONS : presentaciones
+    PRODUCTS ||--o{ INVENTORY_MOVEMENTS : registra
+    PRODUCTS ||--o{ STOCK_ALERTS : vigila
+    PRODUCT_SIZES |o--o{ INVENTORY_MOVEMENTS : corresponde
+    PRODUCT_PRESENTATIONS |o--o{ INVENTORY_MOVEMENTS : corresponde
+    CUSTOMERS ||--o{ TRANSACTIONS : realiza
+    USERS ||--o{ TRANSACTIONS : registra
+    TRANSACTIONS ||--o| SALES : subtipo
+    TRANSACTIONS ||--o| ORDERS : subtipo
+    TRANSACTIONS ||--o{ TRANSACTION_ITEMS : detalla
+    PRODUCTS ||--o{ TRANSACTION_ITEMS : identifica
+    PRODUCT_SIZES |o--o{ TRANSACTION_ITEMS : corresponde
+    PRODUCT_PRESENTATIONS |o--o{ TRANSACTION_ITEMS : corresponde
+    TRANSACTIONS |o--o{ INVENTORY_MOVEMENTS : origina
+    TRANSACTIONS ||--o{ TRANSACTION_PAYMENTS : cobra
+    PAYMENT_METHODS ||--o{ TRANSACTION_PAYMENTS : clasifica
+    TRANSACTIONS ||--o| TRANSACTION_DOCUMENTS : comprobante
+    ORDERS ||--o{ PURCHASE_ORDERS : versiona
+    PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_ITEMS : congela
+    PURCHASE_ORDERS ||--o| PURCHASE_ORDER_DOCUMENTS : PDF
+    USERS ||--o{ REPORTS : genera
+```
 
 ## Tablas de identidad y acceso
 
 | Tabla | Columnas esenciales | Reglas |
 |---|---|---|
-| `people` | nombres, apellidos, `dni`, teléfono, estado | DNI único de 8 dígitos; teléfono 6-15 dígitos; base compartida de usuario/cliente. |
+| `people` | nombres, apellidos, `dni`, teléfono | DNI único de 8 dígitos, teléfono opcional de 6–15 dígitos. Base compartida de usuario y cliente. |
 | `users` | `person_id`, usuario, password, rol, último acceso, fallos, `locked_until` | Uno por persona; usuario único; rol `Administrator`/`Employee`; password Argon2id. |
 | `customers` | `person_id`, dirección, `is_generic` | Uno por persona; un único Cliente Genérico sembrado; dirección obligatoria excepto decisión explícita para Genérico. |
 | `access_logs` | `user_id` nullable, usuario intentado, fecha, resultado, IP/user-agent | Append-only; `user_id` nullable permite auditar usuarios inexistentes; sin update/delete/cascade. |
 
-Una persona puede ser simultáneamente usuario y cliente si el DNI coincide; no se duplican datos personales.
+Una persona puede estar vinculada a un usuario y un cliente. La activación se registra por separado en `users.is_active` y `customers.is_active`. `users.person_id` y `username` admiten NULL por compatibilidad con cuentas heredadas. El esquema permite reutilizar la persona y el flujo actual de alta de clientes necesita incorporarlo.
 
 ## Catálogo e inventario
 
 | Tabla | Columnas esenciales | Reglas |
 |---|---|---|
 | `categories` | nombre, descripción, estado | Nombre único; estados Active/Inactive. |
-| `products` | categoría, tipo, unidad, nombre, descripción, precio estándar, mayorista, mínimo, precio mayorista, `for_order`, tipo pedido, stock base, umbral, estado, `ignore_threshold_until_zero`, `lock_version` | Tipo inmutable; estados Active/InactiveManual/InactiveThreshold; decimales no negativos. |
+| `products` | categoría, tipo, unidad, nombre, `name_key`, descripción, precio estándar, mayorista, mínimo, precio mayorista, `for_order`, tipo pedido, stock base, umbral, estado, `ignore_threshold_until_zero`, `lock_version` | Tipo inmutable, clave de nombre normalizada y única, estados Active/InactiveManual/InactiveThreshold y decimales no negativos. |
 | `product_sizes` | producto, talla, stock, estado, `lock_version` | Producto+talla únicos; solo Vestimenta. |
 | `product_presentations` | producto, cantidad base, precio, estado | Producto+cantidad únicos; solo Fraccionable. |
 | `inventory_movements` | producto, talla/presentación opcional, tipo, unidades, cantidad base, motivo, usuario, transacción opcional, fecha | Append-only; tipo Entry/Exit/Adjustment/Cancellation; snapshots de unidad/variante. |
 | `stock_alerts` | producto, stock, umbral, fecha, procesada por/fecha | Máximo una alerta pendiente por producto; historial conservado. |
 
-`products.stock_base` es la fuente de verdad para Unidad fija y Fraccionable. Para Vestimenta, el total se calcula desde `product_sizes`; no se duplica como stock editable.
+`products.stock_base` es la fuente de verdad para `Fixed` y `Fractional`. Para `Clothing`, la base exige stock directo cero y la disponibilidad se calcula sumando `product_sizes.stock`. Las claves compuestas verifican la modalidad y que la talla o presentación corresponda al producto referenciado. Las nuevas fechas de creación de movimientos y alertas usan UTC. Las acciones que procesen alertas deben registrar `processed_at` en UTC.
 
 ## Transacciones comerciales
 
 | Tabla | Columnas esenciales | Reglas |
 |---|---|---|
-| `transactions` | tipo, estado, cliente, empleado, fecha, bruto, descuento, cargo, impuesto, neto, observación, motivo cancelación, `lock_version` | Tipo Sale/Order; montos snapshot; impuesto fijo 0 mientras sea informativo. |
+| `transactions` | tipo, estado, cliente, empleado, fecha de registro y finalización, identidad histórica del cliente, bruto, descuento, cargo, impuesto, neto, cancelación y `lock_version` | Tipo `Sale` o `Order`, importes históricos e impuesto cero. `finalized_at` distingue un pedido registrado de uno entregado para los reportes. |
 | `sales` | `transaction_id` | Exactamente uno para transacción Sale. |
 | `orders` | `transaction_id`, dirección, tipo, vale gas, entrega, empleado entrega | Domicilio/Especial; estado vive en transacción. |
 | `transaction_items` | transacción, producto, talla/presentación nullable, `product_name`, `variant_label`, unidad, unidades, cantidad presentación, cantidad base, precio, subtotal | Snapshot histórico completo; una sola variante compatible por línea. |
 | `payment_methods` | nombre, categoría, activo | Semillas: Efectivo, Yape, Tarjeta, Transferencia. |
 | `transaction_payments` | transacción, método, monto | Monto positivo; método único por transacción; suma exacta al total cuando corresponde. |
-| `purchase_orders` | pedido, cliente, versión, generado en | Una cabecera vigente por pedido, versionada al editar. |
+| `purchase_orders` | pedido, cliente, versión, datos históricos del cliente, dirección, totales y fecha | La versión mayor es la vigente. Cada cabecera y su detalle son de solo inserción. |
 | `purchase_order_items` | orden, snapshots de producto/variante/cantidad/precio | Reproduce el pedido de esa versión. |
 
-`transactions.type` y la existencia de `sales`/`orders` deben concordar. La Action crea ambas filas en una sola transacción.
+La clave compuesta y el discriminador impiden asociar un subtipo incorrecto a la transacción. La Action debe guardar la cabecera, su subtipo y los ítems en una sola transacción. El movimiento referencia la transacción para que el historial sobreviva al reemplazo de líneas editables de un pedido.
 
 ## Documentos, reportes y parámetros
 
 | Tabla | Columnas esenciales | Reglas |
 |---|---|---|
 | `transaction_documents` | transacción, tipo, disk, path, sha256, bytes, generado en | Un comprobante vigente por transacción final; archivo privado. |
-| `purchase_order_documents` | orden, disk, path, sha256, bytes, generado en | Documento inmutable por versión de orden. |
+| `purchase_order_documents` | orden, disk, path, sha256, bytes, generado en | Un PDF por versión. El job conserva el archivo disponible y su huella al reintentar. |
 | `reports` | tipo, usuario, desde/hasta, filtros JSON, disk/path/hash/bytes, fecha | Diario/Mensual/Rotation; rango válido. |
-| `system_parameters` | clave, valor string, tipo, descripción, límites, usuario/fecha actualización | Claves presembradas; valor tipado/validado; no crear/renombrar/eliminar desde UI. |
+| `system_parameters` | clave, valor string, usuario y fecha de actualización | Laravel define los tipos, límites y etiquetas para las claves presembradas. La interfaz solo permite ajustar sus valores. |
 
 Parámetros iniciales mínimos:
 
@@ -62,24 +99,24 @@ Parámetros iniciales mínimos:
 - `GAS_VOUCHER_DISCOUNT` decimal ≥ 0.
 - `SPECIAL_ORDER_MIN_YARNS` integer > 0.
 
-Los archivos binarios no se guardan en columnas `VARBINARY(MAX)` por defecto: se almacenan en un disk privado de Laravel y la base conserva ubicación, hash y tamaño. Cambiar a blob requiere ADR.
+Los archivos se guardan en un disco privado de Laravel. Un documento o reporte `Available` exige ubicación, hash, tamaño positivo y fecha de generación. Los estados `Pending`, `Processing` y `Failed` permiten reintentos sin duplicar el comprobante ni el PDF de una versión.
 
 ## Integridad y concurrencia
 
 - Migraciones crean FKs restrictivas. No hay `cascadeOnDelete` desde usuario, producto o transacción hacia auditoría/movimientos históricos.
 - Solo se permite hard delete cuando una consulta de dependencias dentro de la misma transacción confirma ausencia total.
-- Stock se bloquea con `lockForUpdate` y se modifica dentro de `DB::transaction`.
-- Las líneas se bloquean siempre por ID ascendente para reducir deadlocks.
-- `lock_version` permite detectar ediciones concurrentes de productos/transacciones.
-- Índices: búsqueda de personas, producto(categoría/tipo/estado/nombre), transacción(fecha/estado/cliente/empleado), movimientos(fecha/tipo/producto/empleado), bitácora(fecha/usuario/resultado) y alertas(producto/procesada).
-- Unicidad/constraints se valida tanto en Form Request/Action como en la base para resistir concurrencia.
+- Al implementar los casos de uso, bloquear la transacción y el stock afectado con `lockForUpdate` dentro de `DB::transaction`, en orden ascendente de ID. Comparar y aumentar `lock_version` al escribir para detectar ediciones obsoletas.
+- La base valida claves, variantes, cantidades, importes de una fila, estados compatibles, bitácoras inalterables y una alerta pendiente por producto. Las Actions deben garantizar la suma de pagos y de líneas, cliente real en pedidos, existencia de variantes mínimas, transiciones válidas y reserva o reversión exacta de existencias.
+- BR-029 y BR-047 dejan un caso límite para la entrega. Un vale igual al subtotal con cargo cero deja el neto en cero, mientras cada pago debe ser positivo. La base admite neto cero y permite que la regla de entrega resuelva este caso sin agregar una entidad.
+- Los índices cubren fecha, usuario y resultado de bitácora, filtros de catálogo, historial de transacciones, movimientos por producto o empleado, fecha de finalización y cola de documentos. Las búsquedas por texto conteniendo un término requieren validar planes y collation según el motor y volumen final.
 
-## Compatibilidad SQLite y SQL Server
+## Compatibilidad por motor
 
-- Las migraciones no usan SQL específico salvo una migración aislada y documentada.
+- Las reglas de fila usan `CHECK` en PostgreSQL y SQL Server. SQLite simula la misma regla con triggers de inserción y actualización porque no admite agregar el `CHECK` con `ALTER TABLE`. La protección de históricos, los índices filtrados y el traslado del esquema anterior usan SQL del motor.
+- Una reconstrucción de tabla en SQLite debe preservar los triggers e índices filtrados. En SQL Server el rol de la aplicación debe carecer de permisos DDL sobre historiales, ya que `TRUNCATE` queda fuera de los triggers de DML.
 - La suite rápida usa SQLite `:memory:` según `phpunit.xml`.
 - CI/pre-release debe ejecutar migraciones y casos críticos contra SQL Server: locks de stock, decimales, collations, índices, FKs, JSON y concurrencia.
-- Búsquedas funcionales son case/accent insensitive. La collation de SQL Server debe configurarse acorde; SQLite requiere pruebas explícitas porque su comportamiento difiere.
+- El requisito de búsqueda insensible a mayúsculas y acentos requiere pruebas con la collation productiva y en los flujos que buscan por nombre o teléfono.
 - Dinero usa `decimal`, nunca `float`; cantidades base usan precisión suficiente para fracciones.
 
 ## Datos semilla obligatorios
@@ -97,3 +134,11 @@ Los archivos binarios no se guardan en columnas `VARBINARY(MAX)` por defecto: se
 - Cabecera/detalle de orden reemplaza la tabla ambigua del PDF.
 - Estados explícitos resuelven la precedencia del umbral.
 - Impuesto cero y documento informativo eliminan la inconsistencia fiscal.
+
+Las tablas y restricciones de inventario, ventas, pedidos, pagos, documentos y reportes dejan preparada la persistencia de sus RF. La aceptación funcional requiere las Actions, las pantallas y las pruebas AT correspondientes.
+
+## Verificación del 5 de diciembre de 2026
+
+- PostgreSQL 16.12. Respaldo restaurado y migrado en una base aislada. En la base local se verificaron 30 migraciones, 32 claves foráneas y 40 restricciones `CHECK`. Se cotejaron los datos operativos previos y la identidad de las 25 tablas y 2 funciones trasladadas.
+- SQL Server 2022 Express. Migraciones desde el esquema inicial, con dos cuentas de prueba sin usuario ni persona asignada. En PostgreSQL y SQL Server se comprobaron los rechazos de filas incompatibles y, con dos conexiones, que una edición concurrente de stock espere el bloqueo.
+- SQLite. 71 pruebas Pest, 366 aserciones, 93,6 % de cobertura de código y 100 % de cobertura de tipos en `app/`.

@@ -15,7 +15,7 @@ Estas reglas complementan las pautas técnicas de Laravel incluidas más abajo.
 ## Plataforma canónica
 
 - Implementar con PHP 8.5 y Laravel 13 como monolito modular web.
-- Usar Blade, Tailwind CSS y Vite para la interfaz. No introducir un framework SPA sin una decisión ADR y aprobación de dependencias.
+- Usar Blade, Bootstrap 5.3, la plantilla Metis y Vite para la interfaz. No introducir un framework SPA sin una decisión ADR y aprobación de dependencias.
 - Aplicar DDD de forma pragmática: Eloquent en `app/Models`, casos de uso en `app/Actions/<Modulo>`, reglas complejas en `app/Domain/<Modulo>` y adaptadores externos detrás de contratos. No crear repositorios que solo envuelvan Eloquent.
 - Usar Form Requests, Policies/Gates, API Resources, eventos, jobs, migraciones, factories y seeders siguiendo convenciones Laravel.
 - Microsoft SQL Server es el destino de producción; SQLite se usa localmente y en la suite rápida. Toda lógica sensible a concurrencia o SQL debe verificarse también contra SQL Server.

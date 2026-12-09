@@ -60,7 +60,7 @@ La matriz enlaza RF, CU, interfaz Laravel, API y prueba. «Posterior» indica qu
 | RNF-001 | middleware/correlation ID, queries indexadas, colas para tareas pesadas | Pest, profiling, PHP Metrics y pruebas de carga específicas |
 | RNF-002 | backups SQL Server, storage privado y procedimiento de restauración | simulacro AT-RNF-002 y evidencia operativa |
 | RNF-003 | Auth session, Argon2id, Policies, CSRF, RateLimiter, AccessLog | Pest Feature + análisis estático/seguridad |
-| RNF-004 | Blade/Tailwind/Vite, accesibilidad y responsive | Playwright Chromium/Firefox/WebKit + SUS |
+| RNF-004 | Blade/Bootstrap/Metis/Vite, accesibilidad y responsive | Playwright Chromium/Firefox/WebKit + SUS |
 | RNF-005 | Actions/Domain/Models/Policies y toolchain obligatoria | Pest, Coverage, Type Coverage, Larastan/PHPStan, Pint, Rector, PHP Metrics |
 | RNF-006 | API Resources bajo `/api/v1`, Sanctum planificado | pruebas Feature de contrato y al menos 3 endpoints |
 
@@ -68,7 +68,7 @@ La matriz enlaza RF, CU, interfaz Laravel, API y prueba. «Posterior» indica qu
 
 | ID | Inconsistencia original | Resolución canónica | Estado |
 |---|---|---|---|
-| DP-001 | Java/Swing/JAX-RS/WildFly frente a repositorio Laravel | Laravel 13/PHP 8.5, monolito modular web Blade/Tailwind/Vite | Resuelta - ADR-0001 |
+| DP-001 | Java/Swing/JAX-RS/WildFly frente a repositorio Laravel | Laravel 13/PHP 8.5, monolito modular web Blade/Bootstrap/Metis/Vite | Resuelta - ADR-0001 |
 | DP-002 | RF-004/RF-005 apuntan a RF-049 inexistente | Se relacionan entre sí; no se crea RF-049 | Resuelta |
 | DP-003 | Tabla del PDF intercambia RF-043…048 | Prevalecen cuadros: 043 Rotación, 044 Cliente, 045 Parámetros, 046 Diario, 047 Mensual, 048 Mayorista | Resuelta |
 | DP-004 | CU-19 titulado «Editar empleado» | CU-19 Registrar producto unidad fija | Resuelta |
@@ -91,4 +91,34 @@ La matriz enlaza RF, CU, interfaz Laravel, API y prueba. «Posterior» indica qu
 
 ## Estado de implementación
 
-Los RF/CU/RNF permanecen **No implementados** hasta que existan código y pruebas. Las resoluciones anteriores están aceptadas como diseño y deben aplicarse durante el desarrollo.
+| Superficie | Funciones operativas | Alcance pendiente |
+|---|---|---|
+| Acceso y bitácora | RF-001 a RF-005. Inicio y cierre de sesión por rol, bloqueo y consulta de intentos | Aceptación operativa del aviso de fallos de auditoría |
+| Clientes | RF-010 a RF-012 y filtro del RF-013 | Reutilizar personas existentes en el alta, historial RF-044 y eliminación según RF-026 |
+| Empleados | Altas, edición, estados y credenciales RF-006 a RF-009. Búsqueda por nombre, teléfono, DNI o usuario (RF-013) y eliminación condicionada (RF-026/CU-08) | Aceptación del flujo con usuarios del negocio |
+| Categorías | RF-014 a RF-016 y eliminación condicionada de categorías del RF-026 | Aceptación con datos del negocio |
+| Productos | RF-017 a RF-025 y eliminación condicionada RF-026/CU-26. Stock inicial y evaluación de umbral al guardar | Selección de variantes y aplicación del precio en ventas y pedidos |
+| Parámetros | RF-045. Consulta y guardado de valores, con aplicación del bloqueo en el inicio de sesión | Aplicar los parámetros de pedidos durante sus flujos |
+| Inventario | RF-027 a RF-029 y ciclo de alertas RF-039 para las operaciones publicadas. Ingresos, ajustes, historial filtrable y procesamiento automático o manual | Integrar salidas de ventas y pedidos, y medir rendimiento con el volumen objetivo |
+| Ventas, pedidos, pagos, documentos y reportes | Persistencia preparada y comprobada por motor | Flujos y criterios de aceptación |
+
+El dashboard operativo muestra datos de clientes persistidos. Las resoluciones anteriores guían los siguientes RF y CU.
+
+La [etapa 02](../06-aprendizaje/etapa-02/README.md) registra el avance inicial de autenticación. La [etapa 06](../06-aprendizaje/etapa-06/README.md) documenta la gestión de empleados y sus pruebas.
+
+La [etapa 07](../06-aprendizaje/etapa-07/README.md) documenta el catálogo de productos y sus variantes.
+
+La [etapa 08](../06-aprendizaje/etapa-08/README.md) documenta inventario y los datos de prueba persistidos.
+
+RNF-004 dispone ahora del login y dashboard basados en Metis, con layouts Blade reutilizables, menú adaptable y pruebas en cuatro perfiles de navegador. La accesibilidad completa y los flujos de negocio siguen pendientes de aceptación.
+
+Avance técnico verificado el 2026-12-03, sin declarar aceptado ningún RNF completo:
+
+| RNF | Evidencia implementada en etapa 01 | Pendiente para aceptación |
+|---|---|---|
+| RNF-002 | Respuesta HTTP 200 de `/up` comprobada por Playwright | Disponibilidad, backups y restauración real |
+| RNF-003 | Pruebas de hash, verificación, serialización y conservación de hashes; auditorías de dependencias sin avisos conocidos | Configurar Argon2id como predeterminado, login, permisos, bloqueo, cookies y auditoría de accesos |
+| RNF-004 | Inicio local con recursos compilados en tres motores y perfil tablet | UI en español, flujos de negocio, accesibilidad y evaluación de usuarios |
+| RNF-005 | Scripts ejecutables de calidad, configuración de análisis y refactor, métricas y pipeline preparado | CI remoto, arquitectura de módulos, logs operativos y pruebas conforme crezca el sistema |
+
+RNF-001 y RNF-006 continúan pendientes. Los nombres de pruebas conservan identificadores RNF; los escenarios AT de negocio no se marcan como aprobados por estos smoke tests. Detalle en [etapa 01](../06-aprendizaje/etapa-01/README.md).

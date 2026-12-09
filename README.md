@@ -6,9 +6,9 @@ Aplicación web de gestión administrativa, comercial y logística para Comercia
 
 - PHP 8.5 y Laravel 13.
 - Monolito modular con arquitectura Laravel convencional y DDD pragmático para reglas complejas.
-- Blade para renderizado del servidor, Tailwind CSS 4 para estilos y Vite 8 para recursos.
+- Blade para renderizado del servidor, Bootstrap 5.3 y estilos Metis para la interfaz, y Vite 8 para recursos.
 - Eloquent y migraciones Laravel como modelo ejecutable de persistencia.
-- Microsoft SQL Server como base objetivo de producción; SQLite para desarrollo y pruebas rápidas.
+- PostgreSQL 16 para la base local persistente, SQLite para pruebas rápidas y Microsoft SQL Server como motor de producción.
 - Pest para pruebas PHP y Playwright para flujos de navegador.
 
 El diseño Java/Swing/WildFly del PDF queda reemplazado. Solo se conservan del documento original los requisitos, reglas de negocio, casos de uso y modelo conceptual que fueron normalizados en `docs/`.
@@ -24,11 +24,25 @@ Comandos habituales:
 
 ```powershell
 composer test
+composer quality
 npm run build
+npm run test:e2e
 php artisan route:list --except-vendor
 ```
 
-La guía completa, variables y diferencias entre SQLite/SQL Server están en `docs/04-engineering/local-development.md`.
+Consulta la [configuración local](docs/04-engineering/local-development.md), el [estado de los requisitos publicados](docs/01-requirements/traceability.md#estado-de-implementación) y las [herramientas de auditoría](docs/04-engineering/tooling.md).
+
+## Clientes (RF-010 a RF-013)
+
+Tras `php artisan migrate --no-interaction` y `php artisan db:seed --class=GenericCustomerSeeder --no-interaction`, inicia sesión como Administrador o Empleado y abre `/customers`. Desde **Nuevo cliente** registra nombres, apellidos, DNI de 8 dígitos, dirección y teléfono opcional. La lista permite buscar por nombre, teléfono o DNI, editar y cambiar el estado mediante confirmación. Una baja conserva el registro; el Cliente Genérico queda protegido contra cambios desde la interfaz.
+
+Para probar un error, repite un DNI ya registrado: el formulario señala el campo y no crea otra persona. El recorrido vive en `CustomerController`, `SaveCustomer`, las solicitudes de `app/Http/Requests/Customers`, `CustomerPolicy` y `resources/views/customers`; lo comprueban `CustomerManagementTest` y `e2e/customers.spec.ts`.
+
+## Categorías y parámetros
+
+Ejecuta `php artisan migrate --no-interaction` para preparar el catálogo y los valores iniciales. Con una cuenta administradora, abre **Categorías** para crear, editar y cambiar el estado. Prueba un nombre duplicado para comprobar el mensaje de validación. La eliminación exige confirmación y solo está disponible cuando la categoría no tiene productos.
+
+En **Parámetros** puedes ajustar el bloqueo de acceso y guardar valores para los pedidos. El aviso confirma el guardado y al recargar aparecen los valores persistidos. `CategoryController`, `ManageCategoryStatus` y `UpdateSystemParameters` enlazan estos formularios con la base. Los recorridos están cubiertos por `CatalogAndSettingsTest` y `e2e/catalog-settings.spec.ts`.
 
 ## Lectura obligatoria antes de implementar
 
@@ -47,6 +61,14 @@ La guía completa, variables y diferencias entre SQLite/SQL Server están en `do
 - `docs/03-design/`: arquitectura Laravel, persistencia, contrato API en Markdown y UI web.
 - `docs/04-engineering/`: ADR, desarrollo local, herramientas, despliegue y calidad.
 - `docs/05-validation/`: aceptación y plan de pruebas.
+- [Aprendizaje — etapa 01](docs/06-aprendizaje/etapa-01/README.md): roadmap, cambios explicados, recorridos de ejecución, verificaciones y ejercicios por nivel.
+- [Etapa 02 — acceso e interfaz Metis](docs/06-aprendizaje/etapa-02/README.md): login, dashboard, arquitectura de vistas, bloqueo y bitácora.
+- [Etapa 03 — integración de Metis](docs/06-aprendizaje/etapa-03/README.md) documenta la adaptación de los componentes originales y cómo reproducir la comparación visual.
+- [Etapa 04 — módulos web con Metis](docs/06-aprendizaje/etapa-04/README.md) documenta rutas, permisos, componentes reutilizables y ejercicios prácticos.
+- [Etapa 05 — demostración local de Metis](docs/06-aprendizaje/etapa-05/README.md) explica cómo probar y editar los componentes con datos ficticios.
+- [Etapa 06 — gestión de empleados](docs/06-aprendizaje/etapa-06/README.md) describe las opciones operativas de Empleados y cómo verificarlas.
+- [Etapa 07 — catálogo de productos](docs/06-aprendizaje/etapa-07/README.md) explica el alta, las variantes, la consulta y las verificaciones del catálogo.
+- [Etapa 08 — inventario y datos de prueba](docs/06-aprendizaje/etapa-08/README.md) explica cómo entrar con `php artisan serve` y usar los movimientos y alertas de stock.
 - `docs/source/`: PDF original como evidencia, no como fuente diaria.
 
 ## Reglas de documentación

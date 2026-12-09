@@ -9,7 +9,7 @@ La fuente diseña SQL Server, mientras el esqueleto Laravel y `phpunit.xml` usan
 
 ## Decisión
 
-Mantener SQLite para desarrollo y pruebas rápidas. Microsoft SQL Server será la base objetivo de producción y debe existir una suite de integración/pre-release contra él. Las migraciones Laravel serán portables y cualquier SQL específico quedará aislado/documentado.
+Mantener SQLite para las pruebas rápidas y el arranque inmediato. PostgreSQL 16 es una opción local persistente. Microsoft SQL Server es la base objetivo de producción y requiere una suite de integración antes de publicar. Las migraciones Laravel comparten el modelo y documentan el SQL específico por motor.
 
 ## Consecuencias
 
