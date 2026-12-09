@@ -1,0 +1,69 @@
+name: Project quality
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, sqlite3, intl, zip, bcmath
+          coverage: xdebug
+          tools: composer:v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm ci --ignore-scripts
+      - name: Configure isolated test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Audit dependencies
+        run: |
+          composer audit --locked --no-interaction
+          npm audit --package-lock-only
+      - name: Check PHP quality
+        run: composer quality
+      - name: Verify database isolation from inherited variables
+        env:
+          DB_CONNECTION: must_not_be_used
+          DB_DATABASE: must_not_be_used
+          DB_URL: invalid://must_not_be_used
+        run: composer test -- --compact --filter=UserSecurityTest
+      - name: Build frontend
+        run: npm run build
+      - name: Install test browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test local application
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: quality-reports
+          path: |
+            playwright-report/
+            test-results/
+            build/phpmetrics/
+          retention-days: 14
