@@ -1,0 +1,43 @@
+@extends('layouts.app')
+
+@section('title', $employee ? 'Editar empleado' : 'Nuevo empleado')
+@section('page', 'users')
+@section('body-class', 'user-management')
+
+@section('content')
+    <x-modules.page-heading :title="$employee ? 'Editar empleado' : 'Nuevo empleado'"
+        :description="$employee ? 'Actualice los datos de identificación y contacto.' : 'El sistema generará el usuario y la clave provisional al guardar.'" />
+
+    <form method="post" action="{{ $employee ? route('admin.employees.update', $employee) : route('admin.employees.store') }}" class="card">
+        @csrf
+        @if ($employee)
+            @method('PUT')
+        @endif
+        <div class="card-body">
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">Revise los campos marcados antes de guardar.</div>
+            @endif
+            <div class="row g-3">
+                @foreach (['first_names' => 'Nombres', 'last_names' => 'Apellidos', 'dni' => 'DNI', 'phone' => 'Teléfono'] as $field => $label)
+                    <div class="col-12 col-md-6">
+                        <label for="{{ $field }}" class="form-label">{{ $label }}</label>
+                        <input id="{{ $field }}" name="{{ $field }}" type="{{ $field === 'phone' ? 'tel' : 'text' }}"
+                            class="form-control @error($field) is-invalid @enderror" required
+                            value="{{ old($field, $employee?->person?->{$field}) }}"
+                            autocomplete="{{ ['first_names' => 'given-name', 'last_names' => 'family-name', 'dni' => 'off', 'phone' => 'tel'][$field] }}"
+                            @if ($field === 'dni') inputmode="numeric" maxlength="8" pattern="[0-9]{8}" @endif
+                            @if (($errors->keys()[0] ?? null) === $field) autofocus @endif
+                            @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
+                        @error($field)
+                            <div class="invalid-feedback" id="{{ $field }}-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        <div class="card-footer d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Guardar empleado</button>
+            <a class="btn btn-outline-secondary" href="{{ route('admin.employees.index') }}">Cancelar</a>
+        </div>
+    </form>
+@endsection
