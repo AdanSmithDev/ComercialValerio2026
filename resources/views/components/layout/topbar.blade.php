@@ -2,7 +2,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom" aria-label="Barra principal">
         <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard') }}" aria-label="Comercial's Valerio, inicio">
-                <img src="{{ asset('brand/metis-logo.svg') }}" alt="" width="32" height="32" class="d-inline-block align-text-top me-2">
+                <span class="valerio-brand-mark me-2" aria-hidden="true">V</span>
                 <span class="h4 mb-0 fw-bold text-primary-emphasis">Valerio</span>
             </a>
             <button class="hamburger-menu" type="button" data-sidebar-toggle data-metis-action disabled aria-label="Menú lateral" aria-controls="admin-sidebar" aria-expanded="false">

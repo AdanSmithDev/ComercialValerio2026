@@ -1,0 +1,308 @@
+.admin-layout {
+  --bs-body-font-size: 1rem;
+  --valerio-navy: #152f40;
+  --valerio-amber: #ffca78;
+  --valerio-accent: #0e675e;
+  --valerio-accent-hover: #0a514b;
+  --valerio-selection: #fcf0d8;
+  --valerio-selection-ink: #76430a;
+  --valerio-selection-border: #ad6e22;
+  --valerio-radius: .75rem;
+  --valerio-control: 2.75rem;
+  --valerio-ease: 170ms ease-out;
+  --valerio-chart-fixed: #11695f;
+  --valerio-chart-clothing: #b46720;
+  --valerio-chart-fractional: #3c5f9b;
+  --surface-app: #f2f5f7;
+  --surface-panel: #fff;
+  --surface-sunken: #ecf1f4;
+  --surface-hover: #e6edf1;
+  --ink-primary: #172b39;
+  --ink-secondary: #455b6b;
+  --ink-muted: #506472;
+  --bs-border-color: #d8e1e7;
+  --bs-border-color-translucent: #c6d4de;
+  --bs-body-color: var(--ink-primary);
+  --bs-secondary-color: var(--ink-secondary);
+  --bs-tertiary-color: var(--ink-muted);
+  --bs-emphasis-color: var(--ink-primary);
+  --bs-secondary-bg: var(--surface-sunken);
+  --bs-tertiary-bg: var(--surface-sunken);
+  --bs-primary-text-emphasis: var(--valerio-accent);
+  --header-height: 4rem;
+}
+
+[data-bs-theme="dark"] .admin-layout {
+  --valerio-accent: #8edcc9;
+  --valerio-accent-hover: #b6ebdd;
+  --valerio-selection: #443521;
+  --valerio-selection-ink: #ffd596;
+  --valerio-selection-border: #d49b50;
+  --surface-app: #101b24;
+  --surface-panel: #182834;
+  --surface-sunken: #12202b;
+  --surface-hover: #253846;
+  --ink-primary: #eef4f7;
+  --ink-secondary: #c0ced8;
+  --ink-muted: #aabdc9;
+  --bs-border-color: #354a59;
+  --bs-border-color-translucent: #456171;
+  --valerio-chart-fixed: #59c7b1;
+  --valerio-chart-clothing: #e6a353;
+  --valerio-chart-fractional: #8fafef;
+}
+
+.admin-layout {
+  background: var(--surface-app);
+  color: var(--ink-primary);
+  font-size: var(--bs-body-font-size);
+
+  ::selection {
+    color: var(--valerio-selection-ink);
+    background: var(--valerio-selection);
+  }
+
+  .admin-header .navbar {
+    padding-inline: .5rem;
+  }
+
+  .navbar-brand .h4 {
+    font-weight: 750 !important;
+    letter-spacing: -.025em;
+  }
+
+  .valerio-brand-mark {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: .625rem;
+    background: var(--valerio-navy);
+    color: var(--valerio-amber);
+    font-weight: 750;
+  }
+
+  .sidebar-content {
+    padding-block: .75rem;
+  }
+
+  .sidebar-nav .nav > .nav-item {
+    small {
+      margin-block: .65rem .25rem;
+      color: var(--ink-secondary);
+    }
+
+    .nav-link {
+      min-height: var(--valerio-control);
+      transition: background-color var(--valerio-ease), color var(--valerio-ease);
+
+      &.active {
+        background: var(--valerio-selection);
+        color: var(--valerio-selection-ink);
+
+        &::before {
+          display: none;
+        }
+
+        i {
+          color: inherit;
+        }
+      }
+    }
+  }
+
+  main h1 {
+    font-size: clamp(1.5rem, 1.35rem + .55vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  .card, .modal-content, .toast {
+    --bs-card-color: var(--ink-primary);
+    border-radius: var(--valerio-radius);
+    background-color: var(--surface-panel);
+  }
+
+  .card-header:first-child {
+    border-radius: var(--valerio-radius) var(--valerio-radius) 0 0;
+  }
+
+  .stats-card {
+    .card-body p.h6 {
+      font-size: .875rem;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .card-body .h3 {
+      font-size: 1.875rem;
+      font-weight: 700;
+    }
+
+    .stats-icon {
+      width: 3rem;
+      height: 3rem;
+      border: 0;
+      border-radius: .625rem;
+      color: var(--valerio-accent) !important;
+
+      &.bg-success {
+        background-color: var(--valerio-accent) !important;
+        color: var(--surface-panel) !important;
+      }
+
+      &.bg-warning {
+        background-color: var(--valerio-selection) !important;
+        color: var(--valerio-selection-ink) !important;
+      }
+    }
+  }
+
+  .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--valerio-accent);
+    --bs-btn-border-color: var(--valerio-accent);
+    --bs-btn-hover-bg: var(--valerio-accent-hover);
+    --bs-btn-hover-border-color: var(--valerio-accent-hover);
+    --bs-btn-active-bg: var(--valerio-accent-hover);
+    --bs-btn-active-border-color: var(--valerio-accent-hover);
+    --bs-btn-disabled-bg: var(--valerio-accent);
+    --bs-btn-disabled-border-color: var(--valerio-accent);
+    color: var(--bs-btn-color) !important;
+    background-color: var(--bs-btn-bg);
+    border-color: var(--bs-btn-border-color);
+
+    &:is(:hover, :focus):not(:disabled) {
+      color: var(--bs-btn-hover-color) !important;
+      background-color: var(--bs-btn-hover-bg);
+      border-color: var(--bs-btn-hover-border-color);
+    }
+
+    &:is(:active, .active):not(:disabled) {
+      color: var(--bs-btn-active-color) !important;
+      background-color: var(--bs-btn-active-bg);
+      border-color: var(--bs-btn-active-border-color);
+    }
+  }
+
+  .btn-outline-primary {
+    --bs-btn-color: var(--valerio-accent);
+    --bs-btn-border-color: var(--valerio-accent);
+    --bs-btn-hover-bg: var(--valerio-accent);
+    --bs-btn-hover-border-color: var(--valerio-accent);
+    --bs-btn-active-bg: var(--valerio-accent);
+    --bs-btn-active-border-color: var(--valerio-accent);
+    border-color: var(--bs-btn-border-color);
+
+    &:is(:hover, :active, .active):not(:disabled) {
+      color: var(--bs-btn-hover-color) !important;
+      background-color: var(--bs-btn-hover-bg);
+      border-color: var(--bs-btn-hover-border-color);
+    }
+  }
+
+  .btn-outline-danger {
+    --bs-btn-color: var(--bs-danger-text-emphasis);
+    --bs-btn-border-color: var(--bs-danger-text-emphasis);
+  }
+
+  .form-control, .form-select {
+    border-color: var(--bs-border-color-translucent);
+    background-color: var(--surface-panel);
+
+    &:focus {
+      border-color: var(--valerio-accent);
+    }
+  }
+
+  .table {
+    --bs-table-bg: var(--surface-panel);
+    --bs-table-color: var(--ink-primary);
+    --bs-table-hover-bg: var(--surface-hover);
+
+    thead th {
+      background-color: var(--surface-sunken);
+      color: var(--ink-secondary);
+      font-size: .875rem;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+
+  .pagination {
+    --bs-pagination-bg: var(--surface-panel);
+    --bs-pagination-disabled-bg: var(--surface-sunken);
+
+    .page-item.active .page-link {
+      border-color: var(--valerio-accent);
+      background-color: var(--valerio-accent);
+      color: var(--surface-panel);
+    }
+
+    .page-item.disabled .page-link {
+      background-color: var(--surface-sunken);
+      color: var(--ink-muted);
+    }
+  }
+
+  .alert {
+    border-radius: var(--valerio-radius);
+  }
+
+  .modal-header, .modal-footer {
+    padding: 1rem 1.25rem;
+  }
+
+  :is(a, button, select, input, textarea):focus-visible {
+    outline: 2px solid var(--valerio-accent);
+    outline-offset: 2px;
+  }
+}
+
+[data-bs-theme="dark"] .admin-layout {
+  .btn-primary {
+    --bs-btn-color: var(--valerio-navy);
+    --bs-btn-hover-color: var(--valerio-navy);
+    --bs-btn-active-color: var(--valerio-navy);
+    --bs-btn-disabled-color: var(--valerio-navy);
+  }
+
+  .btn-outline-primary {
+    --bs-btn-hover-color: var(--valerio-navy);
+    --bs-btn-active-color: var(--valerio-navy);
+  }
+}
+
+.admin-layout[data-page="dashboard"] {
+  .stats-card {
+    height: 100%;
+  }
+
+  .card:has([data-stock-chart]) dl {
+    > div {
+      border-bottom-color: var(--bs-border-color) !important;
+    }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+
+      &::before {
+        content: "";
+        flex: 0 0 .65rem;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background-color: var(--dashboard-key);
+      }
+    }
+
+    > :nth-child(1) { --dashboard-key: var(--valerio-chart-fixed); }
+    > :nth-child(2) { --dashboard-key: var(--valerio-chart-clothing); }
+    > :nth-child(3) { --dashboard-key: var(--valerio-chart-fractional); }
+  }
+
+  [data-stock-chart] .apexcharts-datalabel-label { fill: var(--ink-secondary); }
+  [data-stock-chart] .apexcharts-datalabel-value { fill: var(--ink-primary); }
+}
