@@ -61,7 +61,7 @@ test('RNF-004 usa la cuadrícula de Metis y conserva los límites de la demostra
     await page.getByLabel('Orden de la cuadrícula').selectOption('1');
     await expect(page.locator('.file-grid .file-item').first()).toHaveAccessibleName('Detalle de Agua de mesa');
     await page.getByLabel('Orden de la cuadrícula').selectOption('0');
-    await page.getByRole('button', { name: 'Detalle de Aceite vegetal' }).click();
+    await page.getByRole('button', { name: 'Detalle de Aceite vegetal', exact: true }).click();
     await expect(page.getByRole('dialog').getByText('Aceite vegetal')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await expect(page.getByRole('dialog')).toBeHidden();

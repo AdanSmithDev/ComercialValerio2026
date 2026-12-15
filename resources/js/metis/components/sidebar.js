@@ -4,7 +4,7 @@
 // Mobile (<992px): toggle overlay sidebar with backdrop
 // ==========================================================================
 
-import { MOBILE_BREAKPOINT_PX, RESIZE_DEBOUNCE_MS } from '../utils/constants.js';
+import { MOBILE_BREAKPOINT_PX } from '../utils/constants.js';
 
 export class SidebarManager {
   constructor() {
@@ -12,6 +12,7 @@ export class SidebarManager {
     this.sidebar = document.getElementById('admin-sidebar');
     this.toggleButton = document.querySelector('[data-sidebar-toggle]');
     this.backdrop = document.querySelector('.sidebar-backdrop');
+    this.desktopViewport = window.matchMedia(`(min-width: ${MOBILE_BREAKPOINT_PX}px)`);
 
     if (!this.wrapper || !this.sidebar || !this.toggleButton) {
       console.warn('SidebarManager: Essential elements not found. Manager will be inactive.');
@@ -44,7 +45,7 @@ export class SidebarManager {
   }
 
   get isMobile() {
-    return window.innerWidth < MOBILE_BREAKPOINT_PX;
+    return !this.desktopViewport.matches;
   }
 
   init() {
@@ -80,12 +81,7 @@ export class SidebarManager {
       }
     });
 
-    // Handle window resize: clean up mobile state when switching to desktop
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => this.handleResize(), RESIZE_DEBOUNCE_MS);
-    });
+    this.desktopViewport.addEventListener('change', () => this.handleBreakpointChange());
   }
 
   toggle() {
@@ -162,7 +158,7 @@ export class SidebarManager {
   }
 
   // Clean up when crossing the mobile/desktop breakpoint
-  handleResize() {
+  handleBreakpointChange() {
     if (!this.isMobile) {
       // Switched to desktop: remove mobile overlay state
       this.sidebar.classList.remove('show');

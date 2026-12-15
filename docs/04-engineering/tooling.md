@@ -85,6 +85,8 @@ Las pruebas HTTP de Pest en SQLite y PostgreSQL usan `withoutVite()` porque comp
 
 El paso de aislamiento ejecuta Pest directamente con las variables de conexión inválidas. El paso anterior de `composer quality` ya limpia la configuración cacheada. La prueba de reversión de ventas de PostgreSQL fija una hora con fracción de segundo para comprobar que la alerta pueda crearse y procesarse en el mismo segundo con la restricción de fechas activa.
 
+Playwright 1.66 incluye la corrección del cierre de Firefox al inspeccionar regiones con `aria-labelledby`. La auditoría axe conserva sus comprobaciones de caja en claro y oscuro. [Incidencia de Playwright](https://github.com/microsoft/playwright/issues/44135).
+
 ### Larastan + PHPStan
 
 ```powershell
