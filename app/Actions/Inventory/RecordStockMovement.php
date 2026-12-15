@@ -21,7 +21,7 @@ class RecordStockMovement
             $current = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
 
             if ($current->lock_version !== $version) {
-                throw ValidationException::withMessages(['lock_version' => 'El stock cambió. Vuelve a abrir el formulario para revisar las existencias.']);
+                throw ValidationException::withMessages(['lock_version' => 'El stock cambió. Abre el formulario de nuevo.']);
             }
 
             $size = $current->type === ProductType::Clothing ? $current->sizes()->whereKey($variantId)->lockForUpdate()->first() : null;
@@ -40,7 +40,7 @@ class RecordStockMovement
             $after = $adjustment ? $before->minus($delta) : $before->plus($delta);
 
             if ($after->isNegative() || $after->isGreaterThan($size === null ? '99999999999.9999' : '2147483647')) {
-                throw ValidationException::withMessages(['quantity' => $adjustment ? 'La cantidad supera el stock disponible.' : 'El ingreso supera el máximo de existencias.']);
+                throw ValidationException::withMessages(['quantity' => $adjustment ? 'La cantidad supera el stock disponible.' : 'El ingreso supera el stock máximo.']);
             }
 
             if ($size === null) {

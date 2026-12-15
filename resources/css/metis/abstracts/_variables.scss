@@ -38,7 +38,7 @@ $gray-950: #09090b;
 // --------------------------------------------------------------------------
 // All 600-step: dark enough to hold 4.5:1 against white for text, saturated
 // enough to stay legible as a 2px chart line.
-$primary:   #2563eb;  // Blue 600  — the single accent
+$primary:   #006aa5;
 $secondary: #52525b;  // Zinc 600
 $success:   #16a34a;  // Green 600
 $info:      #0891b2;  // Cyan 600
@@ -60,7 +60,7 @@ $orange: #ea580c;
 $font-family-sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 $font-family-monospace: "Fira Code", "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-$font-size-base: 0.875rem;  // 14px — the admin-UI standard; was an odd 0.9rem
+$font-size-base: 1rem;      // 16px for operational text and form inputs
 $line-height-base: 1.5;
 
 // A tighter scale with real weight contrast. The old scale topped out at 36px,
@@ -234,7 +234,7 @@ $dark-primary: $primary;
   // Ink roles.
   --ink-primary: #{$gray-900};
   --ink-secondary: #{$gray-600};
-  --ink-muted: #{$gray-500};
+  --ink-muted: #{$gray-600};
 
   // Text-emphasis tokens. Bootstrap 5.3 auto-computes these, but its defaults
   // land too light against white for our 600-step base colors. Pinned to the
@@ -254,7 +254,7 @@ $dark-primary: $primary;
 
   --ink-primary: #{$gray-100};
   --ink-secondary: #{$gray-400};
-  --ink-muted: #{$gray-500};
+  --ink-muted: #{$gray-400};
 
   // Lighter against a dark ground — 300-step equivalents.
   --bs-primary-text-emphasis: #93c5fd;  // Blue 300

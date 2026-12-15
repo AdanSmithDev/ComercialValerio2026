@@ -24,6 +24,7 @@ export async function mountStockChart(element) {
             type: 'donut',
             height: 260,
             animations: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches },
+            accessibility: { description: 'Productos por modalidad' },
         },
         labels: data.map(row => row.label),
         series: data.map(row => row.count),

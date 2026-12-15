@@ -78,7 +78,7 @@ class LocalSampleDataSeeder extends Seeder
                         ProductType::Fractional => (int) $product->presentations()->orderBy('base_quantity')->firstOrFail()->getKey(),
                     };
                     $record->handle($product, $actor, $product->refresh()->lock_version, $incoming, $variantId, false, 'Ingreso de prueba');
-                    $record->handle($product, $actor, $product->refresh()->lock_version, 1, $variantId, true, 'Ajuste de prueba por revisión de existencias');
+                    $record->handle($product, $actor, $product->refresh()->lock_version, 1, $variantId, true, 'Ajuste de prueba por revisión de stock');
                 }
             }
         }, 3);

@@ -8,9 +8,14 @@ new ThemeManager();
 Alpine.data('loginForm', () => ({
     showPassword: false,
     submitting: false,
+    capsLock: false,
 
     togglePassword() {
         this.showPassword = !this.showPassword;
+    },
+
+    checkCapsLock(event) {
+        this.capsLock = event.getModifierState('CapsLock');
     },
 }));
 

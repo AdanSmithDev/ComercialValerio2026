@@ -44,7 +44,7 @@ class CustomerPolicy
      */
     public function delete(User $user, Customer $customer): bool
     {
-        return false;
+        return $user->is_active && $user->role === 'Administrator' && ! $customer->is_generic;
     }
 
     /**

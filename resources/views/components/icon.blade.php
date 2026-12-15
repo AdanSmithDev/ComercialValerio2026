@@ -8,6 +8,7 @@
         'package' => 'box',
         'boxes' => 'archive',
         'cart' => 'cart',
+        'shop' => 'shop',
         'order' => 'bag-check',
         'trend' => 'graph-up',
         'truck' => 'truck',

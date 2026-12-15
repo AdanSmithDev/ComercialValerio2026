@@ -1,0 +1,444 @@
+openapi: 3.0.4
+info:
+  title: API de Comercial's Valerio
+  version: 1.0.0
+  description: |
+    Contrato aprobado para RNF-006 y AT-RNF-006 bajo /api/v1.
+    Las respuestas son JSON UTF-8. Las fechas incluyen zona en formato RFC 3339 y
+    los importes en soles se representan como cadenas decimales con dos posiciones.
+    Se rechazan los parámetros de consulta desconocidos con 422.
+servers:
+  - url: /api/v1
+    description: Base relativa al servidor de Laravel
+security:
+  - sanctumBearer: []
+tags:
+  - name: Productos
+    description: Consulta del catálogo operativo.
+  - name: Ventas
+    description: Registro transaccional de ventas al contado.
+paths:
+  /products:
+    get:
+      tags: [Productos]
+      operationId: listProducts
+      summary: Listar productos activos
+      description: |
+        Ambos roles activos pueden consultar productos activos de categorías activas.
+        El orden es nombre normalizado e ID ascendente. Los enlaces de paginación
+        conservan los filtros. Una página fuera de rango devuelve una colección vacía.
+      x-requirements: [RNF-006, RF-023, RF-024, CU-18]
+      x-ability: 'products:read'
+      parameters:
+        - name: q
+          in: query
+          description: Búsqueda parcial por nombre, sin distinguir acentos ni mayúsculas.
+          schema: {type: string, minLength: 1, maxLength: 120}
+        - name: category_id
+          in: query
+          description: Identificador de categoría. Una categoría sin coincidencias produce una lista vacía.
+          schema: {$ref: '#/components/schemas/Id'}
+        - name: type
+          in: query
+          schema: {$ref: '#/components/schemas/ProductType'}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}
+        - name: per_page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 15}
+      responses:
+        '200':
+          description: Página del catálogo operativo.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductPage'}
+              example:
+                data:
+                  - id: 17
+                    name: Agua de 1 L
+                    type: Fixed
+                    category: {id: 3, name: Bebidas}
+                    unit: botella
+                    stock: '20.0000'
+                    standard_price: '3.50'
+                    wholesale: null
+                links:
+                  first: 'https://valerio.example/api/v1/products?page=1'
+                  last: 'https://valerio.example/api/v1/products?page=1'
+                  prev: null
+                  next: null
+                meta: {current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /products/{productId}:
+    get:
+      tags: [Productos]
+      operationId: showProduct
+      summary: Consultar un producto, sus tallas o presentaciones
+      description: |
+        Aplica la misma visibilidad que el listado para ambos roles. Las tallas
+        y presentaciones se incluyen cuando están activas. Un ID inválido o
+        un producto fuera del catálogo operativo responde con 404.
+      x-requirements: [RNF-006, RF-024, CU-18]
+      x-ability: 'products:read'
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Detalle del producto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductResponse'}
+              example:
+                data:
+                  id: 24
+                  name: Quinua blanca
+                  type: Fractional
+                  category: {id: 4, name: Despensa}
+                  unit: kg
+                  stock: '10.0000'
+                  standard_price: null
+                  wholesale: null
+                  sizes: []
+                  presentations: [{id: 9, base_quantity: '0.2500', price: '4.25'}]
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /sales:
+    post:
+      tags: [Ventas]
+      operationId: registerSale
+      summary: Registrar una venta al contado
+      description: |
+        Disponible para Administrador y Empleado activos. Laravel toma el empleado
+        del token y calcula precio, stock y total con las reglas vigentes. La suma de
+        pagos debe coincidir con el total. Omitir customer_id, o enviarlo como null,
+        selecciona al Cliente Genérico.
+
+        La clave de idempotencia se limita al usuario autenticado y se conserva
+        con la venta. Repetir la misma solicitud devuelve los datos originales del
+        registro con 200. Cambiar la solicitud con la misma clave devuelve 409.
+        Se conserva el orden de líneas y se ignora el orden de medios de pago al
+        comparar solicitudes. Una solicitud rechazada deja libre la clave para un intento válido.
+        Cada clave aceptada vincula un solo registro, un único descuento de stock
+        por línea y una sola programación del PDF.
+      x-requirements: [RNF-006, RF-030, RF-048, CU-30]
+      x-ability: 'sales:write'
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID v4 por intento lógico, conservado si hay que repetir la misma solicitud.
+          schema:
+            type: string
+            format: uuid
+            pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+          example: 0deeb421-7e56-4f75-a936-b11640513f3f
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSale'}
+            example:
+              customer_id: null
+              lines:
+                - {product_id: 17, quantity: 1}
+                - {product_id: 24, variant_id: 9, quantity: 2}
+              payments: [{code: Cash, amount: '8.00'}, {code: Yape, amount: '4.00'}]
+      responses:
+        '201':
+          description: Venta confirmada. El comprobante se genera por separado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SaleResponse'}
+              example:
+                data: {id: 154, registered_at: '2026-12-10T15:14:20Z', total: '12.00', currency: PEN}
+        '200':
+          description: Repetición de una venta ya registrada. Devuelve los mismos datos del registro.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SaleResponse'}
+              example:
+                data: {id: 154, registered_at: '2026-12-10T15:14:20Z', total: '12.00', currency: PEN}
+        '400': {$ref: '#/components/responses/MalformedJson'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/SaleConflict'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      description: |
+        Token personal de Laravel Sanctum. Cada ruta exige un token vigente,
+        su ability y la autorización de la Policy o Gate aplicable.
+        Emisión y revocación mediante operación administrativa fuera de la API.
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+      description: Identificador opaco.
+    ProductType:
+      type: string
+      enum: [Fixed, Clothing, Fractional]
+    Money:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,11})\.[0-9]{2}$'
+      example: '12.00'
+    Quantity:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,10})\.[0-9]{4}$'
+      example: '10.0000'
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+    Product:
+      type: object
+      required: [id, name, type, category, unit, stock, standard_price, wholesale]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ProductType'}
+        category: {$ref: '#/components/schemas/Category'}
+        unit: {type: string}
+        stock: {$ref: '#/components/schemas/Quantity'}
+        standard_price:
+          type: string
+          nullable: true
+          pattern: '^(0|[1-9][0-9]{0,11})\.[0-9]{2}$'
+          description: En modalidad fraccionable el precio se consulta por presentación.
+        wholesale:
+          type: object
+          nullable: true
+          description: Regla mayorista vigente cuando aplica a la venta de este producto.
+          required: [minimum_quantity, price]
+          properties:
+            minimum_quantity: {type: integer, minimum: 1}
+            price: {$ref: '#/components/schemas/Money'}
+    ProductSize:
+      type: object
+      required: [id, label, stock]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        label: {type: string, example: M}
+        stock: {type: integer, minimum: 0}
+    ProductPresentation:
+      type: object
+      required: [id, base_quantity, price]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        base_quantity: {$ref: '#/components/schemas/Quantity'}
+        price: {$ref: '#/components/schemas/Money'}
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          required: [sizes, presentations]
+          properties:
+            sizes:
+              type: array
+              description: Tallas activas para Clothing, o una lista vacía.
+              items: {$ref: '#/components/schemas/ProductSize'}
+            presentations:
+              type: array
+              description: Presentaciones activas para Fractional, o una lista vacía.
+              items: {$ref: '#/components/schemas/ProductPresentation'}
+    ProductResponse:
+      type: object
+      required: [data]
+      properties:
+        data: {$ref: '#/components/schemas/ProductDetail'}
+    PageLinks:
+      type: object
+      required: [first, last, prev, next]
+      properties:
+        first: {type: string, format: uri}
+        last: {type: string, format: uri}
+        prev: {type: string, format: uri, nullable: true}
+        next: {type: string, format: uri, nullable: true}
+    PageMeta:
+      type: object
+      required: [current_page, last_page, per_page, total, from, to]
+      properties:
+        current_page: {type: integer, minimum: 1}
+        last_page: {type: integer, minimum: 1}
+        per_page: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
+        from: {type: integer, minimum: 1, nullable: true}
+        to: {type: integer, minimum: 1, nullable: true}
+    ProductPage:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Product'}
+        links: {$ref: '#/components/schemas/PageLinks'}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    SaleLine:
+      type: object
+      required: [product_id, quantity]
+      additionalProperties: false
+      properties:
+        product_id: {$ref: '#/components/schemas/Id'}
+        variant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: ID de talla o presentación para Clothing o Fractional. Omitido o nulo para Fixed.
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: Número de unidades, tallas o presentaciones elegidas.
+    SalePayment:
+      type: object
+      required: [code, amount]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,16}$'
+          description: Código de un medio activo, sensible a mayúsculas.
+          example: Cash
+        amount:
+          type: string
+          pattern: '^(?:[1-9][0-9]{0,11}\.[0-9]{2}|0\.(?:0[1-9]|[1-9][0-9]))$'
+          description: Importe positivo con dos decimales.
+          example: '8.00'
+    CreateSale:
+      type: object
+      required: [lines, payments]
+      additionalProperties: false
+      properties:
+        customer_id:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: Cliente activo seleccionado, o Cliente Genérico si no se indica.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Una línea por pareja de producto y variante. Agrupar cantidades repetidas.
+          items: {$ref: '#/components/schemas/SaleLine'}
+        payments:
+          type: array
+          minItems: 1
+          maxItems: 16
+          description: Una entrada por medio de pago.
+          items: {$ref: '#/components/schemas/SalePayment'}
+    SaleResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, registered_at, total, currency]
+          properties:
+            id: {$ref: '#/components/schemas/Id'}
+            registered_at: {type: string, format: date-time, description: Fecha original del registro en UTC.}
+            total: {$ref: '#/components/schemas/Money'}
+            currency: {type: string, enum: [PEN]}
+    Error:
+      type: object
+      required: [message, code, errors]
+      properties:
+        message: {type: string}
+        code: {type: string, pattern: '^[A-Z][A-Z0-9_]*$'}
+        errors:
+          type: object
+          description: Mensajes por campo. Objeto vacío cuando el error es general.
+          additionalProperties:
+            type: array
+            items: {type: string}
+  responses:
+    MalformedJson:
+      description: Cuerpo JSON mal formado.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'El cuerpo JSON es inválido.', code: MALFORMED_JSON, errors: {}}
+    Unauthenticated:
+      description: Token ausente, inválido, vencido o revocado.
+      headers:
+        WWW-Authenticate:
+          schema: {type: string, example: Bearer}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'Autenticación requerida.', code: UNAUTHENTICATED, errors: {}}
+    Forbidden:
+      description: Token sin ability, cuenta inactiva o usuario sin permiso para operar.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'Operación no autorizada.', code: FORBIDDEN, errors: {}}
+    NotFound:
+      description: Identificador inválido, producto inexistente o excluido del catálogo operativo.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'Producto no encontrado.', code: RESOURCE_NOT_FOUND, errors: {}}
+    SaleConflict:
+      description: Conflicto de idempotencia, stock insuficiente o producto desactivado.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            idempotency:
+              value: {message: 'La clave corresponde a otra solicitud.', code: IDEMPOTENCY_CONFLICT, errors: {}}
+            stock:
+              value: {message: 'El stock disponible cambió.', code: INSUFFICIENT_STOCK, errors: {}}
+            availability:
+              value: {message: 'Un producto ya no está disponible.', code: PRODUCT_UNAVAILABLE, errors: {}}
+    UnsupportedMediaType:
+      description: La escritura requiere Content-Type application/json.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'Envíe el cuerpo como application/json.', code: UNSUPPORTED_MEDIA_TYPE, errors: {}}
+    ValidationFailed:
+      description: Validación fallida. Incluye filtros desconocidos, clave faltante o inválida, datos o pagos inválidos.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example:
+            message: Revise los datos enviados.
+            code: VALIDATION_FAILED
+            errors: {payments: ['Los pagos deben sumar el total de la operación.']}
+    RateLimited:
+      description: Límite por usuario. 60 lecturas por minuto compartidas y 20 escrituras por minuto.
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1, example: 30}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'Demasiadas solicitudes.', code: RATE_LIMITED, errors: {}}
+    InternalError:
+      description: Error inesperado con un mensaje que omite detalles internos.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {message: 'No fue posible completar la solicitud.', code: INTERNAL_ERROR, errors: {}}

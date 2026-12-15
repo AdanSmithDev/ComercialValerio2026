@@ -5,7 +5,7 @@
 @section('body-class', 'settings-page')
 
 @section('content')
-    <x-modules.page-heading title="Parámetros" description="Configura el bloqueo de acceso y los valores de pedidos." />
+    <x-modules.page-heading title="Parámetros" description="Configuración de acceso y pedidos." />
     @if (session('status'))
         <div class="alert alert-success" role="status">{{ session('status') }}</div>
     @endif

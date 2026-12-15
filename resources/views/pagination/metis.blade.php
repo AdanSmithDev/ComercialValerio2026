@@ -1,6 +1,6 @@
 @if ($paginator->hasPages())
-    <nav aria-label="Páginas de resultados">
-        <ul class="pagination pagination-sm mb-0">
+    <nav aria-label="Páginas de resultados" data-table-pagination>
+        <ul class="pagination pagination-sm flex-wrap mb-0">
             @if ($paginator->onFirstPage())
                 <li class="page-item disabled" aria-disabled="true"><span class="page-link">Anterior</span></li>
             @else

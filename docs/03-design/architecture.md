@@ -11,15 +11,15 @@ El monolito modular reduce complejidad operativa para un negocio con hasta tres 
 ```mermaid
 flowchart LR
     B["Navegador\nBlade + Bootstrap + JavaScript"] -->|HTTPS| L["Aplicación Laravel 13\nWeb + API v1 + Actions + Domain"]
-    L -->|Eloquent / PDO SQLSRV| S["Microsoft SQL Server"]
+    L -->|Eloquent / PDO PostgreSQL| S["PostgreSQL 16"]
     L --> Q["Cola y scheduler"]
     Q --> F["PDF / WhatsApp / reportes"]
     L --> FS["Storage privado"]
 ```
 
 - La UI usa sesiones Laravel y CSRF.
-- La API vive bajo `/api/v1`, responde JSON mediante API Resources y tendrá tokens Sanctum cuando se autorice instalarlo.
-- SQL Server es la base de producción. SQLite se usa en desarrollo y pruebas rápidas, nunca como única evidencia para concurrencia o compatibilidad SQL.
+- La API vive bajo `/api/v1`, responde JSON mediante API Resources y autentica mediante tokens personales de Sanctum.
+- PostgreSQL es la base de producción e integración. SQLite se usa para arranque local y pruebas rápidas. Los cambios de concurrencia y SQL se validan en PostgreSQL.
 - PDFs, reportes y documentos son privados y se descargan mediante autorización.
 - Envíos externos y exportaciones pesadas se procesan en cola después de confirmar la transacción de negocio.
 
@@ -114,7 +114,7 @@ Todas las operaciones deben ser idempotentes ante doble clic/reintento HTTP medi
 - UI: Blade renderizado en servidor, Bootstrap 5.3 con Metis, Vite 8 y JavaScript progresivo. No SPA.
 - API: criterios iniciales en `docs/03-design/api/contract.md`; las rutas requieren contrato OpenAPI previo y no son una dependencia interna obligatoria de la UI.
 - La misma Action de aplicación sirve a Controller web y API para evitar reglas duplicadas.
-- WhatsApp y PDF se exponen mediante contratos de infraestructura y Jobs; la elección del proveedor requiere aprobación de dependencia.
+- Los jobs de comprobantes reutilizan el PDF privado. WhatsApp usa un contrato de proveedor con simulador predeterminado y un adaptador de Meta sujeto a activación autorizada.
 
 ## Observabilidad
 

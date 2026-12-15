@@ -1,6 +1,7 @@
-@props(['title', 'icon', 'variant', 'value' => null])
+@props(['title', 'icon', 'variant', 'value' => null, 'tone' => null])
 
-<article {{ $attributes->class(['card', 'stats-card']) }}>
+<article {{ $attributes->class(['card', 'stats-card']) }} @if ($tone) data-stat-tone="{{ $tone }}" @endif>
+    <x-ui.aurora-waves class="stats-waves" />
     <div class="card-body">
         <div class="d-flex align-items-center">
             <div class="flex-shrink-0">

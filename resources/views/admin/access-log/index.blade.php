@@ -5,7 +5,7 @@
 @section('body-class', 'security-page')
 
 @section('content')
-    <x-modules.page-heading title="Bitácora" description="Consulta de los intentos de ingreso registrados por Laravel." />
+    <x-modules.page-heading title="Bitácora" description="Intentos de acceso al sistema." />
 
     @metisDemo
         <x-metis.demo-registry title="Accesos al sistema" :columns="['Fecha y hora', 'Usuario ingresado', 'Resultado', 'Dirección IP']" :filters="[['q', 'Buscar cuenta', 'search', null], ['result', 'Resultado', 'select', ['success' => 'Exitoso', 'failure' => 'Fallido']], ['from', 'Desde', 'date', null], ['to', 'Hasta', 'date', null]]" />

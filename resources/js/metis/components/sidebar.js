@@ -72,6 +72,14 @@ export class SidebarManager {
       }
     });
 
+    // Release the overlay when keyboard focus reaches the page behind it.
+    document.addEventListener('focusin', (event) => {
+      if (this.isMobile && this.sidebar.classList.contains('show')
+        && !this.sidebar.contains(event.target) && event.target !== this.toggleButton) {
+        this.closeMobile(false);
+      }
+    });
+
     // Handle window resize: clean up mobile state when switching to desktop
     let resizeTimer;
     window.addEventListener('resize', () => {
@@ -129,12 +137,12 @@ export class SidebarManager {
     this.sidebar.querySelector('a[href]')?.focus();
   }
 
-  closeMobile() {
+  closeMobile(restoreFocus = true) {
     this.sidebar.classList.remove('show');
     this.backdrop.classList.remove('show');
     document.body.style.overflow = '';
     this.syncAria();
-    this.toggleButton.focus();
+    if (restoreFocus) this.toggleButton.focus();
   }
 
   isStoredCollapsed() {

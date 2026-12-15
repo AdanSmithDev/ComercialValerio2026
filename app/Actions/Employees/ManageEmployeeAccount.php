@@ -4,12 +4,15 @@ namespace App\Actions\Employees;
 
 use App\Models\Person;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Throwable;
 
 class ManageEmployeeAccount
 {
@@ -19,28 +22,30 @@ class ManageEmployeeAccount
      * @param  array{first_names: string, last_names: string, dni: string, phone: string}  $identity
      * @return array{User, string}
      */
-    public function create(array $identity): array
+    public function create(array $identity, #[\SensitiveParameter] ?string $password = null): array
     {
-        $password = $this->newPassword();
+        $password ??= Str::password(18);
+        $hash = $this->hashPassword($password);
         $identifier = Str::lower((string) Str::ulid());
-        $name = Str::limit($identity['first_names'].' '.$identity['last_names'], 255, '');
-        $prefix = Str::slug(Str::limit($identity['first_names'], 40, '')) ?: 'empleado';
+        $name = Str::limit(trim($identity['first_names'].' '.$identity['last_names']), 255, '');
 
-        return DB::transaction(function () use ($identity, $name, $prefix, $identifier, $password): array {
+        $employee = $this->saveWithUniqueUsername(function () use ($identity, $name, $identifier, $hash): User {
             $person = $this->saveIdentity(new Person, $identity);
             $employee = new User([
                 'name' => $name,
-                'username' => $prefix.'.'.$identifier,
+                'username' => $this->availableUsername($identity['first_names'], $identity['last_names']),
                 'email' => $identifier.'@empleados.invalid',
-                'password' => $password,
+                'password' => $hash,
                 'role' => 'Employee',
                 'is_active' => true,
             ]);
             $employee->person()->associate($person);
             $employee->save();
 
-            return [$employee, $password];
-        }, 3);
+            return $employee;
+        });
+
+        return [$employee, $password];
     }
 
     /**
@@ -54,7 +59,7 @@ class ManageEmployeeAccount
             $current = $this->lockEmployee($employee);
             $person = $this->saveIdentity($current->person()->first() ?? new Person, $identity);
             $current->person()->associate($person);
-            $current->name = Str::limit($identity['first_names'].' '.$identity['last_names'], 255, '');
+            $current->name = Str::limit(trim($identity['first_names'].' '.$identity['last_names']), 255, '');
             $current->save();
         }, 3);
     }
@@ -69,29 +74,24 @@ class ManageEmployeeAccount
     }
 
     /** RF-009 / CU-07. */
-    public function changeCredentials(User $employee, string $username, bool $resetPassword): ?string
+    public function changeCredentials(User $employee, #[\SensitiveParameter] string $password): User
     {
-        $password = $resetPassword ? $this->newPassword() : null;
+        $hash = $this->hashPassword($password);
 
-        try {
-            DB::transaction(function () use ($employee, $username, $password): void {
-                $current = $this->lockEmployee($employee);
-                $current->username = $username;
+        return $this->saveWithUniqueUsername(function () use ($employee, $hash): User {
+            $current = $this->lockEmployee($employee);
+            $current->username ??= $this->availableUsername(
+                $current->person->first_names ?? $current->name,
+                $current->person->last_names ?? '',
+            );
+            $current->password = $hash;
+            $current->failed_attempts = 0;
+            $current->locked_until = null;
+            $current->setRememberToken(Str::random(60));
+            $current->save();
 
-                if ($password !== null) {
-                    $current->password = $password;
-                    $current->failed_attempts = 0;
-                    $current->locked_until = null;
-                    $current->setRememberToken(Str::random(60));
-                }
-
-                $current->save();
-            }, 3);
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['username' => 'Ese usuario ya está en uso.']);
-        }
-
-        return $password;
+            return $current;
+        });
     }
 
     /** @return list<string> */
@@ -144,7 +144,7 @@ class ManageEmployeeAccount
             $sqlState = $exception->errorInfo[0] ?? null;
             $driverCode = $exception->errorInfo[1] ?? null;
 
-            if ($sqlState !== '23503' && ! ($sqlState === '23000' && in_array($driverCode, [19, '19', 547, '547'], true))) {
+            if ($sqlState !== '23503' && ! ($sqlState === '23000' && in_array($driverCode, [19, '19'], true))) {
                 throw $exception;
             }
 
@@ -169,12 +169,34 @@ class ManageEmployeeAccount
         return User::query()->whereKey($employee->getKey())->where('role', 'Employee')->lockForUpdate()->firstOrFail();
     }
 
-    private function newPassword(): string
+    private function availableUsername(string $firstNames, string $lastNames): string
+    {
+        $firstName = Str::slug(Str::before(Str::squish($firstNames), ' ')) ?: 'empleado';
+        $lastName = Str::slug(Str::before(Str::squish($lastNames), ' '));
+        $base = $lastName === '' ? $firstName : $firstName.'.'.$lastName;
+        $base = Str::limit($base, 240, '');
+
+        $username = $base;
+        for ($suffix = 2; User::query()->whereLike('username', $username)->exists(); $suffix++) {
+            $username = $base.'.'.$suffix;
+        }
+
+        return $username;
+    }
+
+    /** @param Closure(): User $save */
+    private function saveWithUniqueUsername(Closure $save): User
+    {
+        return retry(3, static fn (): User => DB::transaction($save, 3), when: static fn (Throwable $exception): bool => $exception instanceof UniqueConstraintViolationException
+            && Str::contains($exception->getPrevious()?->getMessage() ?? '', ['users.username', 'users_username_unique']));
+    }
+
+    private function hashPassword(#[\SensitiveParameter] string $password): string
     {
         if (config('hashing.driver') !== 'argon2id') {
             throw new LogicException('Las credenciales de empleados requieren Argon2id.');
         }
 
-        return Str::password(24);
+        return Hash::make($password);
     }
 }

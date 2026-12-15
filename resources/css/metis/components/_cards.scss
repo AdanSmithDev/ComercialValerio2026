@@ -37,6 +37,25 @@
   }
 }
 
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-block-size: var(--valerio-control);
+  }
+
+  @media (max-width: 575.98px) {
+    > div, .btn { flex: 1 1 100%; }
+  }
+}
+
 // Interactive cards — the ones that are actually a link or a button — get a
 // border and background response rather than a lift.
 .card-interactive {

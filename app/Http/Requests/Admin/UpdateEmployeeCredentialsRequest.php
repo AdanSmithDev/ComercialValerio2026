@@ -4,7 +4,6 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateEmployeeCredentialsRequest extends FormRequest
 {
@@ -18,14 +17,12 @@ class UpdateEmployeeCredentialsRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $employee = $this->route('employee');
+        return EmployeeCredentialRules::rules();
+    }
 
-        return [
-            'username' => [
-                'required', 'string', 'max:255',
-                Rule::unique('users', 'username')->ignore($employee instanceof User ? $employee->getKey() : null),
-            ],
-            'reset_password' => ['sometimes', 'boolean'],
-        ];
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return EmployeeCredentialRules::messages();
     }
 }

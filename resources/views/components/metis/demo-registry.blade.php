@@ -26,28 +26,17 @@
             @endif
         </div>
         @if ($filters !== [])
-            <form class="card-body row g-2 align-items-end" x-on:submit.prevent="filterRows" aria-label="Filtros de demostración">
-                @foreach ($filters as [$key, $label, $type, $options])
-                    <div class="col-12 col-sm-6 col-lg">
-                        <label class="form-label small mb-1" for="demo-filter-{{ $key }}">{{ $label }}</label>
-                        @if ($options)
-                            <select id="demo-filter-{{ $key }}" class="form-select form-select-sm" x-model="filters.{{ $key }}" x-on:change="filterRows">
-                                <option value="">Todos</option>
-                                @foreach ($options as $value => $option)
-                                    <option value="{{ $value }}">{{ $option }}</option>
-                                @endforeach
-                            </select>
-                        @else
-                            <div class="position-relative">
-                                <input id="demo-filter-{{ $key }}" type="{{ $type }}" class="form-control form-control-sm"
-                                       x-model="filters.{{ $key }}" x-on:input="filterRows">
-                            </div>
-                        @endif
+            <form class="records-filters m-3 mt-0" aria-label="Filtros de demostración" x-on:submit.prevent="filterRows"
+                  x-on:input="if (['search', 'text'].includes($event.target.type) && !$event.isComposing) scheduleFilters()"
+                  x-on:compositionend="scheduleFilters"
+                  x-on:change="if ($event.target.type !== 'search') filterRows()">
+                <div class="row g-2 align-items-end">
+                    @foreach ($filters as [$key, $label, $type, $options])
+                        <x-modules.filter-field :name="$key" :label="$label" :type="$type" :options="$options" :model="'filters.'.$key" />
+                    @endforeach
+                    <div class="col-auto">
+                        <x-modules.filter-clear x-on:click="clearFilters" />
                     </div>
-                @endforeach
-                <div class="col-12 col-lg-auto d-flex gap-2">
-                    <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtrar</button>
-                    <button class="btn btn-sm btn-outline-secondary" type="button" x-on:click="clearFilters">Limpiar</button>
                 </div>
             </form>
         @endif
@@ -103,19 +92,10 @@
                                     <span x-bind:class="cell === row.badge ? 'badge text-bg-' + row.tone : (column === 0 ? 'fw-medium' : '')" x-text="cell"></span>
                                 </td>
                             </template>
-                            <td>
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                            aria-expanded="false" x-bind:aria-label="'Acciones de ' + row.cells[0]">
-                                        <i class="bi bi-three-dots" aria-hidden="true"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><button type="button" class="dropdown-item" x-on:click="openDetail(row, $event.currentTarget)">
-                                            <i class="bi bi-eye me-2" aria-hidden="true"></i>Ver detalle
-                                        </button></li>
-                                    </ul>
-                                </div>
-                            </td>
+                            <x-modules.row-actions>
+                                <x-modules.row-action icon="eye" x-on:click="openDetail(row, $event.currentTarget)"
+                                    x-bind:aria-label="'Ver detalle de ' + row.cells[0]">Ver detalle</x-modules.row-action>
+                            </x-modules.row-actions>
                         </tr>
                     </template>
                     <tr x-show="!paginatedRows.length">
@@ -128,7 +108,7 @@
 
     <p x-show="viewMode === 'grid' && !paginatedRows.length" class="text-center text-muted py-5">Sin coincidencias en los datos de prueba.</p>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3">
-        <small class="text-muted" x-text="filteredRows.length + ' resultados de demostración'"></small>
+        <small class="text-muted" role="status" x-text="filteredRows.length + ' resultados de demostración'"></small>
         <nav x-show="totalPages > 1" aria-label="Páginas de demostración">
             <ul class="pagination pagination-sm flex-wrap mb-0">
                 <li class="page-item" x-bind:class="{ disabled: currentPage === 1 }">

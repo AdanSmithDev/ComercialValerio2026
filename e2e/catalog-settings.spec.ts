@@ -15,9 +15,14 @@ test('RF-014 a RF-016 y RF-045 administran categorías y parámetros', async ({ 
     await page.goto('/admin/categories');
     await page.getByRole('link', { name: 'Nueva categoría' }).click();
     await page.getByLabel('Nombre', { exact: true }).fill(name);
+    await page.getByLabel('Agregar imagen').setInputFiles('public/catalog-media/references/polo-algodon.jpg');
+    await expect(page.getByRole('img', { name: 'Vista previa de la imagen' })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar categoría' }).click();
     await page.getByRole('link', { name: 'Editar ' + name }).click();
+    await expect(page.getByRole('img', { name: 'Imagen actual' })).toBeVisible();
     await page.getByLabel('Nombre', { exact: true }).fill(renamed);
+    await page.getByLabel('Cambiar imagen').setInputFiles('public/brand/yape-logo.png');
+    await expect(page.getByRole('img', { name: 'Vista previa de la imagen' })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar categoría' }).click();
     await page.getByRole('link', { name: 'Desactivar ' + renamed }).click();
     await page.getByRole('button', { name: 'Desactivar categoría' }).click();

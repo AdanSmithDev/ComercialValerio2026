@@ -2,11 +2,11 @@
 
 ## Estado y alcance
 
-Base de diseño para RNF-006. La UI Blade no depende de esta API. El PDF exige una API REST JSON y validar tres endpoints, pero no define recursos, rutas, payloads ni autenticación. Por tanto, este documento no crea endpoints: la especificación OpenAPI deberá aprobarlos antes de implementar rutas API.
+Base de diseño para RNF-006. La UI Blade funciona con sus rutas web. El [contrato OpenAPI aprobado](openapi.yaml) define las tres operaciones, sus datos de intercambio y la autenticación. La [guía de ejecución](README.md) explica las decisiones y las pruebas.
 
 Base: `/api/v1`. Formato: JSON UTF-8. Fechas/horas: ISO 8601 con zona. Dinero: string decimal con dos posiciones; nunca `float`. Identificadores: enteros opacos.
 
-Autenticación prevista: tokens Laravel Sanctum con abilities; instalar Sanctum requiere aprobación de dependencia. Mientras no exista autenticación API, estas rutas no se publican externamente.
+La autenticación usa tokens personales de Laravel Sanctum con capacidades por operación. La emisión y revocación se realizan desde la consola administrativa.
 
 ## Envoltorios
 

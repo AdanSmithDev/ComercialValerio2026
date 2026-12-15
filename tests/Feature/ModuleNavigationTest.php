@@ -18,6 +18,14 @@ dataset('module routes', [
     ['inventory.index', 'Inventario', false],
     ['admin.inventory.movements.index', 'Movimientos de inventario', true],
     ['admin.inventory.alerts.index', 'Alertas de stock', true],
+    ['sales.index', 'Historial de ventas', false],
+    ['sales.create', 'Venta', false],
+    ['orders.index', 'Seguimiento de pedidos', false],
+    ['orders.create', 'Pedido a domicilio', false],
+    ['orders.special.create', 'Pedido especial', false],
+    ['admin.reports.daily', 'Reporte diario', true],
+    ['admin.reports.monthly', 'Reporte mensual', true],
+    ['admin.reports.rotation', 'Reporte de rotación', true],
 ]);
 
 test('RNF-004 module pages enforce session and role', function (string $route, string $heading, bool $adminOnly): void {
@@ -37,19 +45,16 @@ test('RNF-004 module pages enforce session and role', function (string $route, s
 })->with('module routes');
 
 dataset('preview routes', [
-    'sales.index', 'sales.create',
     'orders.index', 'orders.create', 'orders.special.create',
     'admin.reports.daily', 'admin.reports.monthly',
     'admin.reports.rotation',
 ]);
 
-test('RNF-004 each preview is hidden from normal navigation and blocked by direct URL', function (string $route): void {
+test('RNF-004 serves preview fixtures only on explicitly marked requests in testing', function (string $route): void {
     $admin = User::factory()->create(['role' => 'Administrator']);
     config(['ui.demo' => true]);
 
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()
-        ->assertDontSee(route($route), false);
-    $this->get(route($route))->assertNotFound();
+    $this->actingAs($admin)->get(route($route))->assertOk()->assertDontSeeText('Demostración local.');
     $this->get(route($route, ['metis_demo' => 1]))->assertOk()->assertSeeText('Demostración local.');
 })->with('preview routes');
 
@@ -62,7 +67,9 @@ test('RF-010 and RNF-004 dashboard summarizes persisted customers and excludes p
         ->assertViewHas('customerCount', 2)
         ->assertSeeText('Clientes registrados')
         ->assertSeeText('Nuevo cliente')
-        ->assertDontSeeText('Resumen de ventas')
+        ->assertSeeText('Resumen de ventas')
+        ->assertSee('data-dashboard-charts=', false)
+        ->assertDontSeeText('Alertas pendientes')
         ->assertDontSeeText('Notificaciones');
 
     $admin = User::factory()->create(['role' => 'Administrator']);

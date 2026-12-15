@@ -23,12 +23,20 @@ class SaveEmployeeRequest extends FormRequest
         $employee = $this->route('employee');
         $personId = $employee instanceof User ? $employee->person_id : null;
 
-        return [
+        $rules = [
             'first_names' => ['required', 'string', 'max:255'],
-            'last_names' => ['required', 'string', 'max:255'],
+            'last_names' => ['nullable', 'string', 'max:255'],
             'dni' => ['required', 'string', 'digits:8', Rule::notIn(['00000000']), Rule::unique('people', 'dni')->ignore($personId)],
             'phone' => ['required', 'string', 'regex:/^[0-9]{6,15}$/'],
         ];
+
+        return $employee instanceof User ? $rules : $rules + EmployeeCredentialRules::rules();
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return EmployeeCredentialRules::messages();
     }
 
     /** @return array{first_names: string, last_names: string, dni: string, phone: string} */

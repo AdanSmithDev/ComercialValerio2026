@@ -8,6 +8,7 @@
         $fractional = $type->value === 'Fractional';
         $clothing = $type->value === 'Clothing';
         $edit = $product !== null;
+        $currentImage = $product?->referenceImageUrl();
     @endphp
     <x-modules.page-heading :title="$edit ? 'Editar producto' : 'Nuevo producto'" :description="$type->label()" />
 
@@ -15,7 +16,7 @@
         <p class="alert alert-warning">Crea o activa una categoría para registrar el producto.</p>
         <a class="btn btn-primary" href="{{ route('admin.categories.index') }}">Ver categorías</a>
     @else
-        <form method="post" action="{{ $edit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="card" data-product-form>
+        <form method="post" enctype="multipart/form-data" action="{{ $edit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="card" data-product-form>
             @csrf
             @if ($edit)
                 @method('PUT')
@@ -41,9 +42,12 @@
                     <div class="col-12">
                         <x-products.field name="description" label="Descripción" :value="$product?->description" type="textarea" rows="2" maxlength="1500" />
                     </div>
+                    <div class="col-12">
+                        <x-modules.image-upload :current-image="$currentImage" />
+                    </div>
                     @if ($edit)
                         <div class="col-12 col-md-4">
-                            <div class="form-label">Unidad base</div><p class="mb-0">{{ $product->unit }}</p>
+                            <div class="form-label">Unidad base</div><p class="mb-0">{{ \App\Http\StockQuantity::unitLabels($product->unit)[0] }}</p>
                         </div>
                     @else
                         <div class="col-12 col-md-4">
@@ -78,7 +82,7 @@
                     <fieldset class="border rounded p-3 mt-4" data-variants>
                         <legend class="float-none w-auto px-2 h6">{{ $clothing ? 'Tallas' : 'Presentaciones' }}</legend>
                         @if ($edit && $clothing)
-                            <p class="text-muted">Las tallas nuevas empiezan con stock cero. Consulta el detalle para ver el stock por talla.</p>
+                            <p class="text-muted">Las tallas nuevas empiezan con stock cero.</p>
                         @endif
                         <div data-variant-rows>
                             @foreach ($rows as $index => $row)

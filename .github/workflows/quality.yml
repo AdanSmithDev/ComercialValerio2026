@@ -15,6 +15,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  postgresql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cv_pgsql_test
+          POSTGRES_USER: cv_pgsql_test
+          POSTGRES_PASSWORD: pgsql-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U cv_pgsql_test -d cv_pgsql_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_pgsql, intl, zip, bcmath
+          tools: composer:v2
+      - name: Install locked PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Verify PostgreSQL migrations and commercial integrity
+        env:
+          PG_TEST_HOST: 127.0.0.1
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_TEST_USERNAME: cv_pgsql_test
+          PG_TEST_PASSWORD: pgsql-ci-only
+        run: composer test:pgsql
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 20

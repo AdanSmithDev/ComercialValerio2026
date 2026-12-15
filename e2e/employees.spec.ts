@@ -10,6 +10,8 @@ test('RF-006 a RF-009 administran empleados desde Metis', async ({ page }, testI
     const dni = String(randomInt(80_000_000, 90_000_000));
     const name = 'Ana Pruebas';
     const renamed = 'Ana Editada';
+    const username = 'ana.' + dni;
+    const password = 'N7!vr8#Zq2';
 
     await page.goto('/login');
     await page.getByLabel('Usuario').fill('e2e-admin');
@@ -23,10 +25,13 @@ test('RF-006 a RF-009 administran empleados desde Metis', async ({ page }, testI
     await page.getByLabel('Apellidos').fill(dni);
     await page.getByLabel('DNI').fill(dni);
     await page.getByLabel('Teléfono').fill('+51 912-345-678');
+    await expect(page.locator('input[name=username]')).toHaveCount(0);
+    await page.getByLabel('Contraseña', { exact: true }).fill(password);
+    await page.getByLabel('Confirmar contraseña').fill(password);
     await page.getByRole('button', { name: 'Guardar empleado' }).click();
     const issued = page.getByRole('status', { name: 'Credenciales emitidas' });
     await expect(issued).toBeVisible();
-    await expect(issued.locator('code').nth(1)).toHaveText(/.{24}/);
+    await expect(issued.locator('code')).toHaveText([username, password]);
     await page.reload();
     await expect(issued).toHaveCount(0);
 
@@ -37,11 +42,12 @@ test('RF-006 a RF-009 administran empleados desde Metis', async ({ page }, testI
     await expect(row).toContainText('51912345678');
 
     await row.getByRole('link', { name: 'Credenciales', exact: false }).click();
-    const username = 'e2e-empleado-' + dni;
-    await page.getByRole('textbox', { name: 'Usuario', exact: true }).fill(username);
-    await page.getByLabel('Generar una nueva clave provisional').check();
+    const newPassword = 'Q7!f9#Lm2x';
+    await expect(page.getByText(username, { exact: true })).toBeVisible();
+    await page.getByLabel('Nueva contraseña', { exact: true }).fill(newPassword);
+    await page.getByLabel('Confirmar contraseña').fill(newPassword);
     await page.getByRole('button', { name: 'Guardar credenciales' }).click();
-    await expect(issued.locator('code').first()).toHaveText(username);
+    await expect(issued.locator('code')).toHaveText([username, newPassword]);
 
     await row.getByRole('link', { name: 'Desactivar', exact: false }).click();
     await page.getByRole('button', { name: 'Desactivar empleado' }).click();

@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'provider' => env('WHATSAPP_PROVIDER', 'simulated'),
+        'allow_real_sends' => env('WHATSAPP_ALLOW_REAL_SENDS', false),
+        'version' => env('WHATSAPP_GRAPH_VERSION', ''),
+        'token' => env('WHATSAPP_TOKEN', ''),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID', ''),
+        'template' => env('WHATSAPP_RECEIPT_TEMPLATE', ''),
+        'language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'es'),
+    ],
+
 ];

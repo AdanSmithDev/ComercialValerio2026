@@ -2,7 +2,7 @@
 
 ## Decisión
 
-Las migraciones Laravel definen el esquema operativo. PostgreSQL 16 permite el desarrollo local con datos persistidos, SQLite en memoria ejecuta la suite rápida y Microsoft SQL Server es el motor objetivo de producción.
+Las migraciones Laravel definen el esquema operativo. PostgreSQL 16 es el motor de producción, integración y desarrollo con datos persistidos. SQLite en memoria ejecuta la suite rápida. [ADR-0002](../04-engineering/adr/0002-database-environments.md).
 
 Las tablas operativas usan nombres plurales en `snake_case`. Ventas y pedidos comparten la clave primaria de su transacción. Los estados y tipos tienen valores estables en columnas de texto verificadas por la base. Las tablas `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens` y `sessions` sirven a Laravel.
 
@@ -65,13 +65,13 @@ Una persona puede estar vinculada a un usuario y un cliente. La activación se r
 | `inventory_movements` | producto, talla/presentación opcional, tipo, unidades, cantidad base, motivo, usuario, transacción opcional, fecha | Append-only; tipo Entry/Exit/Adjustment/Cancellation; snapshots de unidad/variante. |
 | `stock_alerts` | producto, stock, umbral, fecha, procesada por/fecha | Máximo una alerta pendiente por producto; historial conservado. |
 
-`products.stock_base` es la fuente de verdad para `Fixed` y `Fractional`. Para `Clothing`, la base exige stock directo cero y la disponibilidad se calcula sumando `product_sizes.stock`. Las claves compuestas verifican la modalidad y que la talla o presentación corresponda al producto referenciado. Las nuevas fechas de creación de movimientos y alertas usan UTC. Las acciones que procesen alertas deben registrar `processed_at` en UTC.
+`products.stock_base` es la fuente de verdad para `Fixed` y `Fractional`. `Fixed` exige existencias enteras. `Fractional` conserva cuatro decimales de unidad base. Para `Clothing`, la base exige stock directo cero y la disponibilidad suma `product_sizes.stock`, incluyendo tallas desactivadas. Las claves compuestas verifican la modalidad y que la talla o presentación corresponda al producto referenciado. Las fechas de movimientos y alertas usan UTC.
 
 ## Transacciones comerciales
 
 | Tabla | Columnas esenciales | Reglas |
 |---|---|---|
-| `transactions` | tipo, estado, cliente, empleado, fecha de registro y finalización, identidad histórica del cliente, bruto, descuento, cargo, impuesto, neto, cancelación y `lock_version` | Tipo `Sale` o `Order`, importes históricos e impuesto cero. `finalized_at` distingue un pedido registrado de uno entregado para los reportes. |
+| `transactions` | tipo, estado, cliente, empleado, fecha de registro y finalización, identidad histórica del cliente, bruto, descuento, cargo, impuesto, neto, cancelación, `lock_version`, `submission_id` y `submission_hash` | Tipo `Sale` o `Order`, importes históricos e impuesto cero. `finalized_at` distingue un pedido registrado de uno entregado para los reportes. La clave de envío por empleado evita duplicados al reintentar una venta. |
 | `sales` | `transaction_id` | Exactamente uno para transacción Sale. |
 | `orders` | `transaction_id`, dirección, tipo, vale gas, entrega, empleado entrega | Domicilio/Especial; estado vive en transacción. |
 | `transaction_items` | transacción, producto, talla/presentación nullable, `product_name`, `variant_label`, unidad, unidades, cantidad presentación, cantidad base, precio, subtotal | Snapshot histórico completo; una sola variante compatible por línea. |
@@ -80,7 +80,7 @@ Una persona puede estar vinculada a un usuario y un cliente. La activación se r
 | `purchase_orders` | pedido, cliente, versión, datos históricos del cliente, dirección, totales y fecha | La versión mayor es la vigente. Cada cabecera y su detalle son de solo inserción. |
 | `purchase_order_items` | orden, snapshots de producto/variante/cantidad/precio | Reproduce el pedido de esa versión. |
 
-La clave compuesta y el discriminador impiden asociar un subtipo incorrecto a la transacción. La Action debe guardar la cabecera, su subtipo y los ítems en una sola transacción. El movimiento referencia la transacción para que el historial sobreviva al reemplazo de líneas editables de un pedido.
+La clave compuesta y el discriminador impiden asociar un subtipo incorrecto a la transacción. La Action debe guardar la cabecera, su subtipo y los ítems en una sola transacción. El movimiento referencia la transacción para que el historial sobreviva al reemplazo de líneas editables de un pedido. Los triggers `transactions_protect_closed_header` y `commercial_closed_items` conservan los datos históricos de la cabecera y rechazan la modificación y eliminación de líneas de transacciones cerradas. El detalle de un pedido en proceso se puede editar en la misma transacción que recalcula sus importes.
 
 ## Documentos, reportes y parámetros
 
@@ -106,16 +106,17 @@ Los archivos se guardan en un disco privado de Laravel. Un documento o reporte `
 - Migraciones crean FKs restrictivas. No hay `cascadeOnDelete` desde usuario, producto o transacción hacia auditoría/movimientos históricos.
 - Solo se permite hard delete cuando una consulta de dependencias dentro de la misma transacción confirma ausencia total.
 - Al implementar los casos de uso, bloquear la transacción y el stock afectado con `lockForUpdate` dentro de `DB::transaction`, en orden ascendente de ID. Comparar y aumentar `lock_version` al escribir para detectar ediciones obsoletas.
-- La base valida claves, variantes, cantidades, importes de una fila, estados compatibles, bitácoras inalterables y una alerta pendiente por producto. Las Actions deben garantizar la suma de pagos y de líneas, cliente real en pedidos, existencia de variantes mínimas, transiciones válidas y reserva o reversión exacta de existencias.
-- BR-029 y BR-047 dejan un caso límite para la entrega. Un vale igual al subtotal con cargo cero deja el neto en cero, mientras cada pago debe ser positivo. La base admite neto cero y permite que la regla de entrega resuelva este caso sin agregar una entidad.
-- Los índices cubren fecha, usuario y resultado de bitácora, filtros de catálogo, historial de transacciones, movimientos por producto o empleado, fecha de finalización y cola de documentos. Las búsquedas por texto conteniendo un término requieren validar planes y collation según el motor y volumen final.
+- La base valida claves, variantes, cantidades, importes de una fila, estados compatibles, bitácoras inalterables y una alerta pendiente por producto. PostgreSQL comprueba al confirmar el subtipo comercial, la suma de líneas y pagos, el cliente identificado y el repartidor en pedidos entregados. El registro de un comprobante exige una transacción finalizada. Las Actions conservan el cálculo de precios, las variantes mínimas y la reserva o reversión exacta de existencias.
+- BR-029 y BR-047 dejan un caso límite para la entrega. Un vale igual al subtotal con cargo cero deja el neto en cero. El trigger de cierre exige por lo menos un pago positivo que cuadre con el neto, por lo que rechaza la entrega en ese caso. Laravel debe mostrar la validación antes de intentar el cierre. Cualquier excepción requiere una decisión de negocio.
+- Los índices cubren fecha, usuario y resultado de bitácora, filtros de catálogo, historial de transacciones, movimientos por producto, empleado o tipo, fecha de finalización y cola de documentos. Los movimientos de variantes se buscan por producto y por talla o presentación. PostgreSQL indexa el orden del listado de alertas, con las pendientes primero y las más recientes arriba dentro de cada grupo. Las búsquedas que contienen texto requieren validar planes y collation con datos representativos.
 
 ## Compatibilidad por motor
 
-- Las reglas de fila usan `CHECK` en PostgreSQL y SQL Server. SQLite simula la misma regla con triggers de inserción y actualización porque no admite agregar el `CHECK` con `ALTER TABLE`. La protección de históricos, los índices filtrados y el traslado del esquema anterior usan SQL del motor.
-- Una reconstrucción de tabla en SQLite debe preservar los triggers e índices filtrados. En SQL Server el rol de la aplicación debe carecer de permisos DDL sobre historiales, ya que `TRUNCATE` queda fuera de los triggers de DML.
+- Las reglas de fila usan `CHECK` en PostgreSQL. SQLite simula las reglas de fila con triggers de inserción y actualización porque no admite agregar el `CHECK` con `ALTER TABLE`. La integridad comercial entre tablas usa triggers diferibles de PostgreSQL y se prueba en ese motor.
+- Una reconstrucción de tabla en SQLite debe preservar los triggers e índices filtrados. La cuenta de ejecución de PostgreSQL recibe permisos DML sobre las tablas requeridas. El dueño de las tablas aplica migraciones.
+- La migración de alineación PostgreSQL comprueba las secuencias ascendentes de claves primarias en `public` y avanza las que quedaron detrás de IDs insertados explícitamente. Bloquea las escrituras de cada tabla afectada mientras calcula el valor nuevo. En una futura importación con claves explícitas, volver a comprobar las secuencias antes de habilitar las escrituras. [Reinicio transaccional de secuencias](https://www.postgresql.org/docs/16/sql-altersequence.html).
 - La suite rápida usa SQLite `:memory:` según `phpunit.xml`.
-- CI/pre-release debe ejecutar migraciones y casos críticos contra SQL Server: locks de stock, decimales, collations, índices, FKs, JSON y concurrencia.
+- CI ejecuta la suite PostgreSQL. Antes de publicar cambios que afecten consultas o concurrencia, comprobar también los planes, la collation, los decimales y los bloqueos con datos representativos.
 - El requisito de búsqueda insensible a mayúsculas y acentos requiere pruebas con la collation productiva y en los flujos que buscan por nombre o teléfono.
 - Dinero usa `decimal`, nunca `float`; cantidades base usan precisión suficiente para fracciones.
 

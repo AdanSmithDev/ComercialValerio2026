@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @php($title = $adjustment ? 'Ajustar stock' : 'Ingresar stock')
+@php([$singularUnit, $pluralUnit] = \App\Http\StockQuantity::unitLabels($product->unit))
 
 @section('title', $title)
 @section('page', 'products')
@@ -8,11 +9,11 @@
 @section('content')
     <x-modules.page-heading :title="$title" :description="$product->name" />
     <form method="post" action="{{ route($adjustment ? 'admin.inventory.adjustments.store' : 'inventory.entries.store', $product) }}" class="card"
-        data-stock-form data-unit="{{ $product->unit }}">
+        data-stock-form data-singular-unit="{{ $singularUnit }}" data-plural-unit="{{ $pluralUnit }}">
         @csrf
         <input type="hidden" name="lock_version" value="{{ is_numeric(old('lock_version', $product->lock_version)) ? old('lock_version', $product->lock_version) : $product->lock_version }}">
         <div class="card-body">
-            <p>Existencia total <strong>{{ $product->stock() }} {{ $product->unit }}</strong></p>
+            <p>Stock total <strong><x-ui.stock-quantity :value="$product->stock()" :unit="$product->unit" /></strong></p>
             @error('lock_version')
                 <div class="alert alert-warning" role="alert">
                     {{ $message }}
@@ -28,13 +29,13 @@
                             <option value="">Selecciona una opción</option>
                             @foreach ($product->sizes as $size)
                                 <option value="{{ $size->id }}" @selected((string) $size->id === (is_scalar(old('variant_id')) ? (string) old('variant_id') : ''))>
-                                    {{ $size->size }} · {{ $size->stock }} en stock{{ $size->is_active ? '' : ' · Inactiva' }}
+                                    {{ $size->size }} · <x-ui.stock-quantity :value="$size->stock" :unit="$product->unit" /> en stock{{ $size->is_active ? '' : ' · Inactiva' }}
                                 </option>
                             @endforeach
                             @foreach ($product->presentations as $format)
                                 <option value="{{ $format->id }}" data-base-quantity="{{ $format->base_quantity }}"
                                     @selected((string) $format->id === (is_scalar(old('variant_id')) ? (string) old('variant_id') : ''))>
-                                    {{ $format->base_quantity }} {{ $product->unit }}{{ $format->is_active ? '' : ' · Inactiva' }}
+                                    <x-ui.stock-quantity :value="$format->base_quantity" :unit="$product->unit" />{{ $format->is_active ? '' : ' · Inactiva' }}
                                 </option>
                             @endforeach
                         </select>

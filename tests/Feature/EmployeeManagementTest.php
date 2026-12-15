@@ -14,16 +14,19 @@ beforeEach(function (): void {
     $this->identity = ['first_names' => 'Ana María', 'last_names' => 'Pérez', 'dni' => '25143210', 'phone' => '+51 (989) 765-432'];
 });
 
-test('RF-006 CU-04 registers the employee and shows generated credentials once', function (): void {
+test('RF-006 CU-04 genera el usuario, guarda la contraseña elegida y muestra las credenciales una vez', function (): void {
     $this->actingAs($this->administrator);
     $this->get(route('admin.employees.create'))->assertOk()->assertSeeText('Nuevo empleado');
-    $response = $this->post(route('admin.employees.store'), $this->identity + ['role' => 'Administrator', 'is_active' => 0])
-        ->assertRedirectToRoute('admin.employees.index')->assertCookie('employee_provisional_password');
+    $password = 'N7!vr8#Zq2';
+    $this->post(route('admin.employees.store'), $this->identity + [
+        'role' => 'Administrator', 'is_active' => 0, 'username' => 'usuario-ignorado',
+        'password' => $password, 'password_confirmation' => $password,
+    ])->assertRedirectToRoute('admin.employees.index')->assertCookie('employee_provisional_password', $password);
 
     $employee = User::query()->where('role', 'Employee')->sole();
-    $password = $response->getCookie('employee_provisional_password')->getValue();
     expect($employee->is_active)->toBeTrue()
         ->and($employee->name)->toBe('Ana María Pérez')
+        ->and($employee->username)->toBe('ana.perez')
         ->and($employee->person->dni)->toBe('25143210')
         ->and($employee->person->phone)->toBe('51989765432')
         ->and(Hash::check($password, $employee->getAuthPassword()))->toBeTrue()
@@ -38,6 +41,33 @@ test('RF-006 CU-04 registers the employee and shows generated credentials once',
     $this->post(route('login.store'), ['username' => $employee->username, 'password' => $password])
         ->assertRedirectToRoute('dashboard');
     $this->assertAuthenticatedAs($employee);
+});
+
+test('RF-006 CU-04 admite empleados sin apellido y distingue a los homónimos', function (): void {
+    $identity = $this->identity;
+    unset($identity['last_names']);
+    $identity += ['password' => 'N7!vr8#Zq2', 'password_confirmation' => 'N7!vr8#Zq2'];
+    $this->actingAs($this->administrator)->post(route('admin.employees.store'), $identity)
+        ->assertRedirectToRoute('admin.employees.index');
+    $this->post(route('admin.employees.store'), array_replace($identity, ['last_names' => '', 'dni' => '25143211']))
+        ->assertRedirectToRoute('admin.employees.index');
+
+    $this->assertDatabaseHas('people', ['dni' => '25143210', 'last_names' => '']);
+    $this->assertDatabaseHas('users', ['username' => 'ana', 'name' => 'Ana María']);
+    $this->assertDatabaseHas('users', ['username' => 'ana.2', 'name' => 'Ana María']);
+});
+
+test('RF-006 valida los diez caracteres y la confirmación sin devolver los secretos al formulario', function (): void {
+    $this->actingAs($this->administrator)->post(route('admin.employees.store'), $this->identity + [
+        'password' => 'corta', 'password_confirmation' => 'distinta',
+    ])->assertSessionHasErrors(['password', 'password_confirmation'])
+        ->assertSessionMissing('_old_input.password')->assertSessionMissing('_old_input.password_confirmation');
+
+    $this->post(route('admin.employees.store'), $this->identity + [
+        'password' => 'N7!vr8#Zq2x', 'password_confirmation' => 'N7!vr8#Zq2x',
+    ])->assertSessionHasErrors('password');
+    $this->post(route('admin.employees.store'), $this->identity)->assertSessionHasErrors(['password', 'password_confirmation']);
+    $this->assertDatabaseCount('users', 1)->assertDatabaseCount('people', 0);
 });
 
 test('RF-006 rejects duplicate identity and invalid phone without creating an account', function (): void {
@@ -84,25 +114,43 @@ test('RF-008 CU-06 blocks an inactive account and repeated requests keep the cho
     $this->assertAuthenticatedAs($employee);
 });
 
-test('RF-009 CU-07 renames and resets independently and releases the lock on reset', function (): void {
+test('RF-009 CU-07 cambia la contraseña, desbloquea el acceso y conserva el usuario existente', function (): void {
     $employee = User::factory()->create(['username' => 'original', 'failed_attempts' => 3, 'locked_until' => now()->addMinute()]);
     $oldHash = $employee->getAuthPassword();
     $route = route('admin.employees.credentials', $employee);
     $this->actingAs($this->administrator)->get(route('admin.employees.credentials.edit', $employee))->assertOk();
-    $this->patch($route, ['username' => 'administradora'])->assertSessionHasErrors('username');
-    $this->patch($route, ['username' => 'renovada'])->assertRedirectToRoute('admin.employees.index')->assertCookieMissing('employee_provisional_password');
-    expect($employee->refresh()->username)->toBe('renovada')->and($employee->getAuthPassword())->toBe($oldHash);
+    $this->patch($route, [])->assertSessionHasErrors('password');
+    expect($employee->refresh()->getAuthPassword())->toBe($oldHash);
 
-    $response = $this->patch($route, ['username' => 'renovada', 'reset_password' => 1])
-        ->assertRedirectToRoute('admin.employees.index')->assertCookie('employee_provisional_password');
-    $password = $response->getCookie('employee_provisional_password')->getValue();
-    expect($employee->refresh()->locked_until)->toBeNull()->and($employee->failed_attempts)->toBe(0);
+    $password = 'Q7!f9#Lm2x';
+    $this->patch($route, ['username' => 'renovada', 'password' => $password, 'password_confirmation' => $password])
+        ->assertRedirectToRoute('admin.employees.index')->assertCookie('employee_provisional_password', $password);
+    expect($employee->refresh()->locked_until)->toBeNull()->and($employee->failed_attempts)->toBe(0)
+        ->and($employee->username)->toBe('original');
     $this->withCookie('employee_provisional_password', $password)->get(route('admin.employees.index'))->assertSeeText($password);
     $this->get(route('admin.employees.index'))->assertDontSeeText($password);
 
     $this->post(route('logout'));
-    $this->post(route('login.store'), ['username' => 'renovada', 'password' => 'password'])->assertSessionHasErrors('username');
-    $this->post(route('login.store'), ['username' => 'renovada', 'password' => $password])->assertRedirectToRoute('dashboard');
+    $this->post(route('login.store'), ['username' => 'original', 'password' => 'password'])->assertSessionHasErrors('username');
+    $this->post(route('login.store'), ['username' => 'original', 'password' => $password])->assertRedirectToRoute('dashboard');
+});
+
+test('RF-009 CU-07 completa el usuario de una cuenta anterior sin nombre de acceso', function (): void {
+    $person = Person::factory()->create(['first_names' => 'Ángel Luis', 'last_names' => 'Vega Rojas']);
+    $employee = User::factory()->for($person)->create(['username' => null]);
+    $password = 'Q7!f9#Lm2x';
+    $route = route('admin.employees.credentials', $employee);
+
+    $this->actingAs($this->administrator)->patch($route, ['password' => $password, 'password_confirmation' => $password])
+        ->assertRedirectToRoute('admin.employees.index')
+        ->assertCookie('employee_provisional_password', $password);
+    expect($employee->refresh()->username)->toBe('angel.vega')
+        ->and(Hash::check($password, $employee->getAuthPassword()))->toBeTrue();
+
+    $legacy = User::factory()->create(['username' => null, 'name' => 'Rosa Luz']);
+    $this->patch(route('admin.employees.credentials', $legacy), ['password' => $password, 'password_confirmation' => $password])
+        ->assertRedirectToRoute('admin.employees.index');
+    expect($legacy->refresh()->username)->toBe('rosa');
 });
 
 test('BR-007 and BR-052 protect administrator accounts and prevent employee mutations', function (): void {

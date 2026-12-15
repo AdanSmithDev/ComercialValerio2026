@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Inventory\ProcessStockAlert;
 use App\Domain\Catalog\ProductStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\FilterStockAlertsRequest;
 use App\Http\Requests\Admin\ProcessStockAlertRequest;
 use App\Models\Product;
 use App\Models\User;
@@ -14,15 +15,30 @@ use Illuminate\Support\Facades\DB;
 
 class StockAlertController extends Controller
 {
-    public function index(): View
+    /** RF-039. */
+    public function index(FilterStockAlertsRequest $request): View
     {
-        $alerts = DB::table('stock_alerts as alert')
+        $query = DB::table('stock_alerts as alert')
             ->join('products as product', 'product.id', '=', 'alert.product_id')
             ->join('categories as category', 'category.id', '=', 'product.category_id')
+            ->whereNull('category.archived_at')
             ->leftJoin('users as actor', 'actor.id', '=', 'alert.processed_by')
-            ->select(['alert.*', 'product.name', 'product.unit', 'product.status', 'category.is_active as category_active', 'actor.name as actor_name'])
-            ->orderByRaw('CASE WHEN alert.processed_at IS NULL THEN 0 ELSE 1 END')
-            ->orderByDesc('alert.id')->paginate(20);
+            ->select(['alert.*', 'product.name', 'product.unit', 'product.status', 'category.is_active as category_active', 'actor.name as actor_name']);
+
+        if ($request->filled('q')) {
+            $term = Product::nameKey($request->string('q')->toString());
+            $query->whereIn('product.id', Product::query()->select('id')->matchingCatalogName($term));
+        }
+
+        match ($request->string('status')->toString()) {
+            'pending' => $query->whereNull('alert.processed_at'),
+            'processed' => $query->whereNotNull('alert.processed_at'),
+            default => null,
+        };
+
+        $alerts = $query
+            ->orderByRaw('(alert.processed_at IS NOT NULL)')
+            ->orderByDesc('alert.id')->paginate(20)->withQueryString();
 
         return view('admin.inventory.alerts', ['alerts' => $alerts]);
     }

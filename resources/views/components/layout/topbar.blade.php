@@ -1,9 +1,11 @@
 <header class="admin-header">
     <nav class="navbar navbar-expand-lg bg-white border-bottom" aria-label="Barra principal">
         <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard') }}" aria-label="Comercial's Valerio, inicio">
-                <span class="valerio-brand-mark me-2" aria-hidden="true">V</span>
-                <span class="h4 mb-0 fw-bold text-primary-emphasis">Valerio</span>
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('dashboard') }}" aria-label="Comercial's Valerio, inicio">
+                <img class="valerio-header-mark" src="{{ asset('brand/valerio-header-icon.png') }}" alt="" width="128" height="128">
+                <span class="valerio-header-wordmark d-none d-md-block">
+                    <img src="{{ asset('brand/valerio-header-wordmark.png') }}" alt="" width="300" height="127">
+                </span>
             </a>
             <button class="hamburger-menu" type="button" data-sidebar-toggle data-metis-action disabled aria-label="Menú lateral" aria-controls="admin-sidebar" aria-expanded="false">
                 <i class="bi bi-list" aria-hidden="true"></i>
@@ -28,9 +30,9 @@
             </div>
 
             <div class="navbar-nav flex-row">
-                @metisDemo
+                @can('access-sales')
                     @if (request()->routeIs('sales.create'))
-                        <a class="btn pos-header-link" href="{{ route('sales.index', ['metis_demo' => 1]) }}">
+                        <a class="btn pos-header-link" href="{{ route('sales.index', request()->boolean('metis_demo') ? ['metis_demo' => 1] : []) }}">
                             <i class="bi bi-list-check" aria-hidden="true"></i><span class="d-none d-sm-inline ms-2">Ventas</span>
                             <span class="visually-hidden d-sm-none">Ventas</span>
                         </a>
@@ -39,11 +41,11 @@
                             <span class="visually-hidden d-sm-none">Dashboard</span>
                         </a>
                     @else
-                        <a class="btn valerio-pos-link" href="{{ route('sales.create', ['metis_demo' => 1]) }}">
+                        <a class="btn valerio-pos-link" href="{{ route('sales.create', request()->boolean('metis_demo') ? ['metis_demo' => 1] : []) }}">
                             <x-icon name="cart" /><span class="ms-2">Caja</span>
                         </a>
                     @endif
-                @endmetisDemo
+                @endcan
                 <div>
                     <x-layout.theme-toggle class="btn btn-outline-secondary me-2" />
                 </div>

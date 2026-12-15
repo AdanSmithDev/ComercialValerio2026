@@ -17,7 +17,7 @@ test('RF-027 y RNF-004 muestran el panel real y registran una entrada fraccionab
 
     await page.getByRole('link', { name: 'Ver inventario', exact: true }).click();
     await page.getByRole('link', { name: 'Ingresar stock de [Prueba] Quinua', exact: true }).click();
-    await page.getByLabel('Presentación', { exact: true }).selectOption({ label: '0.2500 kg' });
+    await page.getByLabel('Presentación', { exact: true }).selectOption({ label: '0,25 kg' });
     await page.getByLabel('Número de presentaciones').fill('4');
     await expect(page.getByText('Equivale a 1 kg.')).toBeVisible();
     await page.getByRole('button', { name: 'Registrar ingreso' }).click();
@@ -26,8 +26,23 @@ test('RF-027 y RNF-004 muestran el panel real y registran una entrada fraccionab
     await page.getByRole('main').getByRole('link', { name: 'Ver movimientos', exact: true }).click();
     await page.getByLabel('Producto', { exact: true }).selectOption({ label: '[Prueba] Quinua' });
     await page.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Entrada' });
-    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page).toHaveURL(url => url.searchParams.has('product') && url.searchParams.get('type') === 'Entry');
     await expect(page.getByRole('table')).toContainText('[Prueba] Quinua');
     await expect(page.getByRole('table')).not.toContainText('Tela de algodón');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+
+    await page.goto('/admin/inventory/alerts');
+    const alertSearch = page.getByRole('searchbox', { name: 'Buscar producto' });
+    const alertStatus = page.getByLabel('Estado', { exact: true });
+    const alerts = page.getByRole('table', { name: 'Registro de alertas' });
+    const pendingProduct = await alerts.getByRole('row').filter({ hasText: 'Pendiente' }).first().getByRole('rowheader').textContent() ?? '';
+    await alertSearch.fill(pendingProduct);
+    await alertStatus.selectOption('pending');
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === pendingProduct && url.searchParams.get('status') === 'pending');
+    await expect(alerts.getByRole('row')).toHaveCount(2);
+    await expect(alerts.getByRole('rowheader')).toHaveText(pendingProduct);
+    await page.getByRole('link', { name: 'Limpiar', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/inventory\/alerts$/);
+    await expect(alertSearch).toHaveValue('');
+    await expect(alertStatus).toHaveValue('');
 });

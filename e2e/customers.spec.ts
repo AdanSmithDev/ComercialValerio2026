@@ -21,8 +21,24 @@ test('RF-010..013 registra, busca, edita y cambia estado de un cliente', async (
     await expect(page).toHaveURL(/\/customers$/);
     await expect(page.getByRole('table')).toContainText(dni);
 
-    await page.getByLabel('Buscar por nombre, teléfono o DNI').fill(dni);
-    await page.getByRole('button', { name: 'Filtrar' }).click();
+    const search = page.getByLabel('Buscar por nombre, teléfono o DNI');
+    const queries: string[] = [];
+    page.on('request', request => {
+        const url = new URL(request.url());
+        if (url.pathname === '/customers' && request.resourceType() === 'fetch' && url.searchParams.has('q')) {
+            queries.push(url.searchParams.get('q')!);
+        }
+    });
+    await search.focus();
+    await search.evaluate((field: HTMLInputElement, value) => {
+        for (const text of [value.slice(0, 4), value]) {
+            field.value = text;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }, dni);
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === dni);
+    expect(queries).toEqual([dni]);
+    await expect(search).toBeFocused();
     const row = page.getByRole('row', { name: new RegExp(dni) });
     await expect(row).toContainText('Lucía Valerio');
     await expect(row).toContainText('3001234567');

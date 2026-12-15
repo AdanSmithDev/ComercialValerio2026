@@ -1,6 +1,7 @@
 {
     "agents": [
-        "junie"
+        "junie",
+        "codex"
     ],
     "cloud": false,
     "guidelines": true,

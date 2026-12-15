@@ -1,8 +1,7 @@
 @import "metis/main";
 
-// Conserva la separación del dashboard de referencia al retirar su spinner de demostración.
-body[data-page="dashboard"] .admin-main {
-    margin-top: calc(var(--header-height) + 2.1875rem);
+html {
+    scroll-padding-top: calc(var(--header-height) + 0.5rem);
 }
 
 .admin-sidebar {
@@ -14,10 +13,6 @@ body[data-page="dashboard"] .admin-main {
 
 .user-menu-name {
     max-width: 9rem;
-}
-
-.auth-aside-inner {
-    width: 100%;
 }
 
 .dropdown-header {
@@ -36,9 +31,26 @@ body[data-page="dashboard"] .admin-main {
     flex-wrap: wrap;
 }
 
-.records-filters {
-    flex-basis: min(100%, 32rem);
-    max-width: 45rem;
+.dashboard-breakdown {
+    font-variant-numeric: tabular-nums;
+
+    > div {
+        min-block-size: 2.75rem;
+    }
+}
+
+@media (pointer: coarse) {
+    .admin-header .hamburger-menu,
+    .admin-header .navbar-nav .btn,
+    .admin-header .search-container .form-control,
+    .sidebar-nav .nav-link {
+        min-block-size: 2.75rem;
+    }
+
+    .admin-header .hamburger-menu,
+    .admin-header .navbar-nav .btn {
+        min-inline-size: 2.75rem;
+    }
 }
 
 .setting-item input {

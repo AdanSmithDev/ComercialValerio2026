@@ -1,6 +1,6 @@
 # Herramientas obligatorias de desarrollo
 
-Inventario verificado el 2026-12-03. Las versiones instaladas se confirman con `composer show --direct`, `npm ls --depth=0` y lockfiles; los manifiestos expresan rangos permitidos.
+Inventario inicial verificado el 2026-12-03 y herramientas frontend actualizadas el 2026-12-08. Las versiones instaladas se confirman con `composer show --direct`, `npm ls --depth=0` y lockfiles; los manifiestos expresan rangos permitidos.
 
 | Herramienta | Versión observada | Uso obligatorio |
 |---|---:|---|
@@ -14,6 +14,7 @@ Inventario verificado el 2026-12-03. Las versiones instaladas se confirman con `
 | PHP Metrics | 2.12.0 | Complejidad, acoplamiento y mantenibilidad. |
 | PHPStan | 2.2.8 | Motor de análisis estático junto con Larastan. |
 | Playwright | 1.65.2 | E2E multi-navegador y perfil tablet. |
+| axe-core para Playwright | 4.14.1 | Auditoría WCAG automatizada en las pantallas E2E. |
 | Rector | 2.6.2 | Modernización/refactor automatizado revisable. |
 | Type Coverage | Pest plugin 5.0.2 | Cobertura de declaraciones de tipo, objetivo 100 %. |
 
@@ -24,7 +25,7 @@ Inventario verificado el 2026-12-03. Las versiones instaladas se confirman con `
 | pgAdmin 4 y su diagrama ERD | Inventario visual inicial de los dos modelos mezclados en `public` |
 | Artisan, PDO PostgreSQL, `psql` y catálogo de PostgreSQL | Motor y conexión efectivos, migraciones, recuentos, claves, restricciones, índices, funciones y esquemas |
 | `pg_dump` y `pg_restore` | Respaldo en formato personalizado y restauración de ensayo antes de aplicar cambios |
-| SQL Server Express, `sqlcmd`, ODBC y el controlador de Microsoft `pdo_sqlsrv` | Migración en un segundo motor y prueba del bloqueo de stock con conexiones independientes |
+| PostgreSQL 16 y `composer test:pgsql` | Integración del esquema y de las reglas comerciales con el motor de producción |
 | Pest con SQLite en memoria | Regresión rápida de migraciones, relaciones, restricciones y reglas de persistencia |
 
 El [modelo de datos](../03-design/database.md) contiene el diagrama, los resultados por motor y el alcance de esas pruebas.
@@ -39,7 +40,7 @@ El [modelo de datos](../03-design/database.md) contiene el diagrama, los resulta
 | Dependencias y cambios | Composer y npm auditan los lockfiles. Git revisa alcance y diffs. GitHub Actions ejecuta las comprobaciones reproducibles y conserva los reportes. |
 | Requisitos | La [matriz RF/RNF/CU](../01-requirements/traceability.md) registra la función publicada y su evidencia. La base y las maquetas sirven como soporte del trabajo pendiente. |
 
-El conjunto instalado cubre el código actual. El control de arquitectura usa el plugin que ya incluye Pest. Para publicar flujos de inventario o transacciones, hace falta automatizar la prueba de integración contra SQL Server en CI y medir el rendimiento con datos representativos para RNF-001. Las pruebas de interfaz aportan evidencia de uso y compatibilidad. La aceptación completa de accesibilidad requiere también comprobaciones específicas de teclado y tecnologías de asistencia.
+El conjunto instalado cubre el código actual. El control de arquitectura usa el plugin de Pest. CI ejecuta la suite PostgreSQL. Antes de publicar flujos de inventario o transacciones, comprobar concurrencia y medir rendimiento con datos representativos para RNF-001. Las pruebas de interfaz aportan evidencia de uso y compatibilidad. La aceptación completa de accesibilidad requiere también comprobaciones específicas de teclado y tecnologías de asistencia.
 
 En la revisión local del 2026-12-05, `composer quality` pasó con 75 pruebas, 93,8 % de cobertura de código y 100 % de cobertura de tipos. Composer y npm completaron las auditorías de lockfiles sin avisos. PHP Metrics señaló concentración de responsabilidades en `CategoryController` y `CustomerPolicy`, y complejidad en `SaveCustomerRequest`. El detalle queda en `build/phpmetrics/violations.html`. Vite conservó el aviso de tamaño del paquete de gráficos, que se carga al abrir las vistas de demostración.
 
@@ -122,18 +123,46 @@ npm run test:e2e:report
 
 `playwright.config.ts` define Chromium, Firefox, WebKit y un perfil tablet con Chromium. Inicia su propio servidor en el puerto local 8765, usa clave efímera y drivers de prueba, y no reutiliza servidores existentes. Ejecutar antes `composer quality` y `npm run build`. El servidor de pruebas prepara un archivo SQLite temporal y siembra cuentas de ambos roles para comprobar la navegación y la autorización.
 
+#### Accesibilidad y regresión visual
+
+```powershell
+npm run test:a11y
+npm run test:visual
+npm run test:visual:update
+```
+
+`e2e/accessibility.spec.ts` revisa acceso, panel, Clientes, Productos e Inventario en ambos temas con `@axe-core/playwright` y adjunta los hallazgos al reporte. La [etapa 09](../06-aprendizaje/etapa-09/README.md) documenta los ajustes de contraste, tamaño de controles y foco. La auditoría automatizada complementa las revisiones de teclado y lector de pantalla.
+
+`e2e/visual.spec.ts` conserva capturas de acceso y panel en `e2e/visual.spec.ts-snapshots/`. `playwright.visual.config.ts` fija Chromium, 1280 × 900, tema claro y movimiento reducido; la suite normal excluye estas capturas. Generar una nueva base solo tras inspeccionar el cambio intencional; ejecutar la comparación después. Las imágenes actuales tienen sufijo `win32`, por lo que otro sistema operativo necesita su propia base revisada. Ambas suites reutilizan `e2e/support/serve.mjs`, su servidor exclusivo y la SQLite temporal; no escriben en la base persistente.
+
+En la ejecución completa de 72 casos hubo 66 aprobados, cuatro hallazgos axe y dos fallos intermitentes de la comprobación existente de pantalla completa en Chromium y tablet. El caso pasó 8/10 al repetirlo con cuatro workers y 10/10 en serie. El botón podía recibir clics antes de registrar su manejador JavaScript; `resources/js/app.js` ahora marca `data-fullscreen-ready` tras registrarlo y la prueba espera esa señal. La repetición con cuatro workers pasó 10/10 después del ajuste.
+
+Otra ejecución paralela de los 64 flujos sin axe pasó 63/64: Firefox registró una importación dinámica abortada al salir del dashboard antes de completar su gráfico (`NS_BINDING_ABORTED` en la traza). La prueba de navegación ahora espera el renderizado del gráfico en las dos visitas al dashboard antes de cambiar de página; el caso pasó 5/5 al repetirlo con cuatro workers. No se modificó la carga funcional de ApexCharts.
+
+Chrome DevTools MCP y Playwright MCP están disponibles para inspeccionar DOM, capturas y consola durante el desarrollo. No sustituyen las pruebas reproducibles anteriores.
+
 ### Laravel Boost
 
 - Usar `search-docs` antes de cambios de código Laravel.
 - Preferir `database-schema`, `database-query`, `route-list`, logs y URL absoluta cuando las herramientas estén conectadas.
 - Si Boost no está disponible en la sesión, dejar constancia y consultar documentación oficial Laravel 13; no asumir APIs de otra versión.
-- `.junie/mcp/mcp.json` resuelve `php` mediante PATH e invoca `artisan` relativo a la raíz del proyecto. Esta configuración de Junie no conecta automáticamente Boost a Codex.
+- `.junie/mcp/mcp.json` conserva la configuración de Junie. `.codex/config.toml` conecta Boost a Codex con `php artisan boost:mcp` desde la raíz del proyecto. `codex mcp list` lo muestra habilitado; una negociación MCP de prueba devolvió `application-info`, `search-docs` y otras ocho herramientas. La sesión de Codex ya abierta no recarga servidores automáticamente: iniciar una nueva para disponer de esas herramientas.
 
 ### Skills del proyecto
 
-Las tres skills declaradas en `boost.json` están presentes en `.junie/skills`: `infer-conventions`, `laravel-best-practices` y `pest-testing`. Boost también las enumera con `php artisan boost:list-skills`. Se activan según el área del cambio.
+Las tres skills declaradas en `boost.json` están presentes en `.junie/skills`: `infer-conventions`, `laravel-best-practices` y `pest-testing`. `php artisan boost:list-skills` enumera la fuente local `infer-conventions`; `boost:install --skills` sincroniza las tres skills configuradas. Se activan según el área del cambio.
+
+`boost.json` registra también a Codex. `php artisan boost:install --skills --no-interaction` sincronizó las tres skills de Boost en `.agents/skills/` sin retirar las de Junie. Las skills personalizadas `bootstrap-metis-development` y `frontend-visual-testing` están en `.agents/skills/` y describen los archivos y verificaciones reales del proyecto.
 
 Pest, Composer, PHPStan, Pint, Rector, Playwright y PHP Metrics son herramientas, no skills. Code Coverage y Type Coverage son mediciones. Los apuntes de `E:/DESARROLLO BAKEND/Entorno de Desarrollo` explican estos conceptos, pero los comandos operativos vigentes son los de este archivo. PHP Insights aparece en esos apuntes y no está instalado; no se necesita añadirlo para duplicar las comprobaciones actuales.
+
+Impeccable y UI/UX Pro Max están instaladas en `.agents/skills/`. `impeccable.cmd context` reconoce `PRODUCT.md` y `DESIGN.md`, que documenta el tamaño base de 16 px y las variaciones de la interfaz. En Windows, `npm run ui:search -- "contrast" --domain ux -n 2` usa Python 3.13.1 mediante `py -3.13`. El catálogo Laravel incluye consejos para Inertia que no aplican a este monolito Blade. Las cabeceras YAML de las siete skills pertinentes se validaron con `symfony/yaml`.
+
+La instalación local tenía los mismos hooks Impeccable `PostToolUse` y `Stop` que la global de Codex. `.codex/hooks.json` local ahora contiene un objeto vacío y su contenido anterior se guardó en `.codex/hooks.impeccable-duplicate.backup.json`; ambos permanecen ignorados por Git. La configuración global y sus dos hooks siguen intactos. Codex puede requerir volver a cargar la sesión y confiar en el hook para ejecutarlo.
+
+### Tamaño de ApexCharts
+
+El build de Vite señala `chart-palette-*.js` con 685,31 kB minificados (192,87 kB gzip), sobre su umbral de aviso de 500 kB. El mapa de fuentes generado para el análisis atribuye siete de nueve módulos del bloque a ApexCharts (`core`, `bar`, `radialBar`, `treemap`, `area`, `donut`, `radar`); `chart-palette.js` es pequeño y solo da nombre al bloque compartido. El proyecto ya usa `apexcharts/core` e importa tipos concretos según la [guía de módulos de ApexCharts](https://apexcharts.com/docs/tree-shaking/); `app.js` carga el bloque dinámicamente en dashboard y páginas con gráficos. Conservar la biblioteca por ahora. Antes de optimizar, comparar tipos de gráfico realmente usados y el coste de dividir módulos o cargar solo los de cada vista; no elevar el umbral para ocultar el aviso.
 
 ### Licencias frontend
 

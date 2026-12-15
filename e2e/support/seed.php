@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Person;
+use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\GenericCustomerSeeder;
 use Database\Seeders\LocalSampleDataSeeder;
@@ -33,8 +35,15 @@ if ($status !== 0) {
 }
 
 User::factory()->create(['name' => 'Administrador E2E', 'username' => 'e2e-admin', 'role' => 'Administrator', 'is_active' => true]);
-User::factory()->create(['name' => 'Empleado E2E', 'username' => 'e2e-employee', 'role' => 'Employee', 'is_active' => true]);
+$employee = User::factory()->create(['name' => 'Empleado E2E', 'username' => 'e2e-employee', 'role' => 'Employee', 'is_active' => true]);
+$employee->tokens()->create([
+    'name' => 'Contrato RNF-006',
+    'token' => hash('sha256', 'valerio-e2e-isolated-api-token'),
+    'abilities' => ['products:read', 'sales:write'],
+]);
 User::factory()->count(16)->create(['role' => 'Employee', 'is_active' => true]);
 
 $app->call([$app->make(GenericCustomerSeeder::class), 'run']);
 $app->call([$app->make(LocalSampleDataSeeder::class), 'run']);
+Person::query()->where('dni', '99184001')->update(['phone' => '987654321']);
+Product::query()->where('name', '[Prueba] Agua de 20 L')->update(['for_order' => true, 'order_type' => 'Delivery']);

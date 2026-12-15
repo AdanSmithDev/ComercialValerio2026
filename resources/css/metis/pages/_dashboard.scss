@@ -1,0 +1,184 @@
+.admin-layout .card.stats-card {
+  --stat-wash: #dff9fa;
+  --stat-icon: #b2ecf2;
+  --stat-ink: #08708c;
+  --valerio-wave: var(--stat-icon);
+  --valerio-wave-deep: var(--stat-icon);
+  --valerio-wave-light: var(--stat-wash);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100%;
+  min-height: 7.25rem;
+  box-shadow: var(--valerio-elevation);
+
+  .stats-waves {
+    inset-inline-start: auto;
+    width: 78%;
+    height: 53%;
+    mask-image: linear-gradient(90deg, transparent, #000 33%);
+  }
+
+  .stats-icon {
+    width: clamp(3rem, 4.1vw, 4.25rem);
+    height: clamp(3rem, 4.1vw, 4.25rem);
+    border: 1px solid color-mix(in srgb, var(--stat-icon) 64%, transparent);
+    border-radius: 1.05rem;
+    background: linear-gradient(140deg, var(--stat-wash), var(--stat-icon)) !important;
+    color: var(--stat-ink) !important;
+    box-shadow: var(--valerio-control-shadow);
+    font-size: 1.45rem;
+
+    i { font-size: 1.45rem; }
+  }
+
+  .card-body {
+    display: grid;
+    align-content: center;
+    padding: clamp(.85rem, 1.45vw, 1.5rem);
+
+    p.h6 {
+      color: var(--ink-primary) !important;
+      font-size: .95rem;
+      font-weight: 640;
+      letter-spacing: 0;
+      line-height: 1.24;
+      text-transform: none;
+    }
+
+    .h3 {
+      font-size: clamp(1.8rem, 2.4vw, 2.55rem);
+      font-weight: 760;
+    }
+  }
+
+  &[data-stat-tone="blue"] {
+    --stat-wash: #e4f4ff;
+    --stat-icon: #a8dffa;
+    --stat-ink: #065e91;
+  }
+
+  &[data-stat-tone="amber"] {
+    --stat-wash: #fff7e4;
+    --stat-icon: #f7deb0;
+    --stat-ink: #7c520c;
+  }
+
+  &[data-stat-tone="coral"] {
+    --stat-wash: #fff0ef;
+    --stat-icon: #f9cace;
+    --stat-ink: #a3384a;
+  }
+}
+
+[data-bs-theme="dark"] .admin-layout .stats-card {
+  --stat-wash: #213e45;
+  --stat-icon: #225465;
+  --stat-ink: #a2ebf3;
+
+  &[data-stat-tone="blue"] {
+    --stat-wash: #233e53;
+    --stat-icon: #264d66;
+    --stat-ink: #b3e2ff;
+  }
+
+  &[data-stat-tone="amber"] {
+    --stat-wash: #3e3423;
+    --stat-icon: #5c492e;
+    --stat-ink: #ffe1a5;
+  }
+
+  &[data-stat-tone="coral"] {
+    --stat-wash: #432b32;
+    --stat-icon: #593540;
+    --stat-ink: #ffc5cc;
+  }
+}
+
+.dashboard-charts {
+  .card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-chart-period] {
+    min-block-size: 2.25rem;
+    border-color: var(--bs-border-color-translucent);
+    white-space: nowrap;
+  }
+
+  .apexcharts-legend-text {
+    font-size: .825rem !important;
+  }
+
+  .btn-group {
+    border-radius: .8rem;
+    box-shadow: var(--valerio-control-shadow);
+  }
+
+  #orderStatusChart .apexcharts-datalabel-label { fill: var(--ink-secondary); }
+  #orderStatusChart .apexcharts-datalabel-value { fill: var(--ink-primary); }
+}
+
+.dashboard-category-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) max-content;
+  column-gap: 1rem;
+
+  li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-block: .7rem;
+    overflow-wrap: anywhere;
+  }
+
+  li + li { border-top: 1px solid var(--bs-border-color); }
+}
+
+.dashboard-category-track {
+  height: .875rem;
+  border-radius: 2rem;
+  background: var(--surface-sunken);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--valerio-chart-fixed), var(--valerio-chart-clothing));
+  }
+}
+
+.dashboard-category-amount {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-category-bars {
+    grid-template-columns: minmax(0, 1fr) max-content;
+
+    li { row-gap: .45rem; }
+  }
+
+  .dashboard-category-track { grid-area: 2 / 1 / 3 / -1; }
+  .dashboard-category-amount { grid-area: 1 / 2; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-layout .stats-card {
+    transition: box-shadow var(--valerio-ease), translate var(--valerio-ease);
+
+    &:hover {
+      translate: 0 -.125rem;
+      box-shadow: var(--valerio-icon-shadow);
+    }
+  }
+
+  .admin-layout .btn {
+    transition: background-color var(--valerio-ease), background-position var(--valerio-ease),
+      border-color var(--valerio-ease), color var(--valerio-ease), box-shadow var(--valerio-ease);
+  }
+}

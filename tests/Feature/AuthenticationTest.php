@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -17,7 +18,8 @@ test('RF-001 and RF-002 allow active staff to sign in and out', function (string
         ->assertOk()
         ->assertSee($role === 'Administrator' ? 'Acceso de Administrador' : 'Acceso de Empleado')
         ->assertSee('Clientes registrados')
-        ->assertSee('Metis');
+        ->assertSee('favicon.ico?v=valerio')
+        ->assertDontSeeText('Interfaz basada en Metis');
     if ($role === 'Employee') {
         $dashboard->assertDontSee('Empleados');
     } else {
@@ -67,4 +69,18 @@ test('BR-006 rejects an existing non Argon2id hash without exposing an error', f
     $this->post('/login', ['username' => 'legacy', 'password' => 'password'])
         ->assertSessionHasErrors('username');
     $this->assertGuest();
+});
+
+test('BR-004 allows access when audit writing fails and shows the incident to the administrator', function (): void {
+    config(['cache.stores.file' => ['driver' => 'array']]);
+    Log::spy();
+    $employee = User::factory()->create(['username' => 'operador']);
+    AccessLog::creating(static fn () => throw new RuntimeException('Bitácora no disponible'));
+
+    $this->post(route('login.store'), ['username' => 'operador', 'password' => 'password'])->assertRedirectToRoute('dashboard');
+    $this->assertAuthenticatedAs($employee);
+    $this->get(route('dashboard'))->assertOk()->assertDontSeeText('La bitácora no pudo registrar un acceso');
+    $admin = User::factory()->create(['role' => 'Administrator']);
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSeeText('La bitácora no pudo registrar un acceso');
+    Log::shouldHaveReceived('critical')->once();
 });

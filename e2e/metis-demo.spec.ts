@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function signIn(page: Page) {
-    await page.goto('/login');
+async function signIn(page: Page, dashboardPath = '/dashboard') {
+    await page.goto(dashboardPath === '/dashboard' ? '/login' : dashboardPath);
     await page.getByLabel('Usuario').fill('e2e-admin');
     await page.getByLabel('Contraseña').fill('password');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByText('Clientes registrados')).toBeVisible();
+    await expect(page).toHaveURL(url => url.pathname + url.search === dashboardPath);
+    if (dashboardPath === '/dashboard') {
+        await expect(page.getByText('Clientes registrados')).toBeVisible();
+        await expect(page.locator('[data-stock-chart] .apexcharts-canvas')).toBeVisible();
+    }
 }
 
 test('RNF-004 muestra los gráficos y las interacciones de la tabla de ventas', async ({ page }, testInfo) => {
@@ -34,12 +37,17 @@ test('RNF-004 muestra los gráficos y las interacciones de la tabla de ventas', 
     await expect(table.getByText('VT-001')).toHaveCount(0);
     await table.getByRole('checkbox', { name: 'Seleccionar página' }).check();
     await expect(page.getByText('4 seleccionados')).toBeVisible();
-    await table.getByRole('button', { name: 'Acciones de VT-002' }).click();
-    await table.getByRole('button', { name: 'Ver detalle' }).click();
+    const detailLink = table.getByRole('button', { name: 'Ver detalle de VT-002' });
+    await detailLink.click();
     const dialog = page.getByRole('dialog', { name: 'Detalle de demostración' });
     await expect(dialog.getByText('VT-002').first()).toBeVisible();
     await dialog.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
     await expect(dialog).toBeHidden();
+    await expect(detailLink).toBeFocused();
+    await page.getByRole('searchbox', { name: 'Buscar venta o cliente' }).fill('VT-999');
+    await expect(table.getByText('Sin coincidencias en los datos de prueba.')).toBeVisible();
+    await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
+    await expect(table.getByText('VT-001')).toBeVisible();
 });
 
 test('RNF-004 usa la cuadrícula de Metis y conserva los límites de la demostración', async ({ page }) => {
@@ -67,7 +75,7 @@ test('RNF-004 usa la cuadrícula de Metis y conserva los límites de la demostra
     await form.getByRole('button', { name: 'Validar muestra' }).click();
     await expect(form.getByText('Muestra validada en esta pantalla.')).toBeVisible();
 
-    expect((await page.goto('/sales'))?.status()).toBe(404);
+    expect((await page.goto('/sales'))?.status()).toBe(200);
     await expect(page.getByText('Demostración local.')).toHaveCount(0);
     await expect(page.getByText('VT-001')).toHaveCount(0);
 });
@@ -79,15 +87,15 @@ test('RNF-004 monta las muestras sin errores JavaScript, NaN ni desbordamientos'
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await signIn(page);
+    await signIn(page, '/dashboard?metis_demo=1');
     for (const [route, charts] of [
-        ['/dashboard', 5], ['/customers', 0], ['/products', 2], ['/inventory', 2],
+        ['/dashboard', 4], ['/customers', 0], ['/products', 2], ['/inventory', 2],
         ['/sales', 2], ['/orders', 2], ['/admin/employees', 2], ['/admin/categories', 0],
         ['/admin/products', 2], ['/admin/inventory/movements', 0], ['/admin/access-log', 0],
         ['/admin/reports/daily', 4], ['/admin/reports/monthly', 4], ['/admin/reports/rotation', 4],
         ['/admin/settings', 0],
     ] as const) {
-        await page.goto(route + '?metis_demo=1');
+        if (route !== '/dashboard') await page.goto(route + '?metis_demo=1');
         await expect(page.getByText('Demostración local.')).toBeVisible();
         if (route === '/admin/settings') {
             await expect(page.locator('#access-settings [x-cloak]')).toHaveCount(0);
@@ -95,6 +103,12 @@ test('RNF-004 monta las muestras sin errores JavaScript, NaN ni desbordamientos'
             await expect(page.getByRole('region', { name: /de demostración$/ })).toBeVisible();
         }
         await expect(page.locator('.apexcharts-canvas'), route).toHaveCount(charts);
+        if (route === '/dashboard') {
+            const categories = page.locator('#salesByCategoryChart').getByRole('listitem');
+            await expect(categories).toHaveCount(5);
+            await expect(categories.first()).toHaveText(/Utensilios\s*S\/\s*460\.00/);
+            await expect(categories.last()).toHaveText(/Bebidas\s*S\/\s*108\.00/);
+        }
         const layout = await page.evaluate(() => ({
             overflow: document.documentElement.scrollWidth > innerWidth,
             invalidSvg: [...document.querySelectorAll('.apexcharts-canvas svg *')].some(element =>

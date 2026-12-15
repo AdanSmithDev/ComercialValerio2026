@@ -102,8 +102,29 @@ test('BR-030 generic customer is seeded once and cannot be edited or deactivated
     $this->actingAs(User::factory()->create(['role' => 'Administrator']))
         ->get(route('customers.edit', $generic))->assertForbidden();
     $this->patch(route('customers.status', $generic))->assertForbidden();
+    $this->delete(route('customers.destroy', $generic))->assertForbidden();
     $this->post(route('customers.store'), [
         'first_names' => 'Otro', 'last_names' => 'Cliente',
         'dni' => '00000000', 'address' => 'Calle 1',
     ])->assertSessionHasErrors('dni');
+});
+
+test('RF-026 CU-12 restricts deletion to administrators and preserves identity shared with an employee', function (): void {
+    $customer = Customer::factory()->create();
+    $shared = Customer::factory()->create();
+    $employee = User::factory()->create(['role' => 'Employee', 'person_id' => $shared->person_id]);
+
+    $this->actingAs($employee)->get(route('customers.delete.confirm', $customer))->assertForbidden();
+    $this->delete(route('customers.destroy', $customer))->assertForbidden();
+    $this->assertModelExists($customer);
+
+    $this->actingAs(User::factory()->create(['role' => 'Administrator']))
+        ->get(route('customers.delete.confirm', $customer))->assertOk()->assertSeeText('Eliminar cliente');
+    $this->delete(route('customers.destroy', $customer))->assertRedirectToRoute('customers.index');
+    $this->assertModelMissing($customer);
+    $this->assertDatabaseMissing('people', ['id' => $customer->person_id]);
+    $this->delete(route('customers.destroy', $shared))->assertRedirectToRoute('customers.index');
+    $this->assertModelMissing($shared);
+    $this->assertDatabaseHas('people', ['id' => $shared->person_id]);
+    $this->assertModelExists($employee);
 });

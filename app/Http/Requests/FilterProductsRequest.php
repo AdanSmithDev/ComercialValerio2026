@@ -23,6 +23,7 @@ class FilterProductsRequest extends FormRequest
             'type' => ['nullable', Rule::enum(ProductType::class)],
             'status' => ['nullable', Rule::enum(ProductStatus::class)],
             'category' => ['nullable', 'integer', 'min:1'],
+            'image' => ['nullable', Rule::in(['assigned', 'pending'])],
         ];
     }
 }

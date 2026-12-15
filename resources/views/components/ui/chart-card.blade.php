@@ -1,4 +1,4 @@
-@props(['title', 'chart', 'height', 'type' => null])
+@props(['title', 'chart', 'height', 'type' => null, 'description' => null])
 
 @php($hasBreakdown = false)
 @metisDemo
@@ -6,9 +6,17 @@
 @endmetisDemo
 @php($plotHeight = $hasBreakdown ? 200 : $height)
 
-<section {{ $attributes->class(['card']) }}>
+<section {{ $attributes->class(['card', 'chart-shell']) }}>
     <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <h2 id="{{ $chart }}-title" class="h5 card-title mb-0">{{ $title }}</h2>
+        <div class="chart-heading">
+            <span class="chart-heading-icon"><i @class(['bi', 'bi-stack' => $chart === 'orderStatusChart', 'bi-bar-chart-fill' => $chart !== 'orderStatusChart']) aria-hidden="true"></i></span>
+            <div>
+                <h2 id="{{ $chart }}-title" class="h5 card-title mb-0">{{ $title }}</h2>
+                @if ($description)
+                    <p class="small text-body-secondary mb-0">{{ $description }}</p>
+                @endif
+            </div>
+        </div>
         {{ $actions ?? '' }}
     </div>
     <div class="card-body">

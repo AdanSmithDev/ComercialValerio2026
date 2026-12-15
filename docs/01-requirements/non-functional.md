@@ -15,8 +15,8 @@ Los objetivos medibles del PDF se conservan y las referencias a Swing/JAR/Java s
 
 - Verificación del 2026-12-03: PHP 8.5.13 y Laravel 13.45.0; `composer.json` requiere PHP `^8.5` y Laravel `^13.17`. Se alinea el mínimo PHP con la plataforma canónica de ADR-0001; el rango anterior `^8.3` no garantizaba que el conjunto bloqueado de dependencias funcionara en 8.3.
 - Blade + Bootstrap 5.3 + estilos Metis + Vite 8 para la interfaz.
-- Sesiones web para la UI. La API usará Laravel Sanctum cuando se autorice agregar esa dependencia; hasta entonces no se expondrá externamente.
-- Eloquent y migraciones portables; SQL Server es el destino productivo y SQLite la base local/de pruebas rápidas.
+- Sesiones web para la UI y tokens personales de Laravel Sanctum para las operaciones del contrato API.
+- Eloquent y migraciones Laravel. PostgreSQL es el destino productivo y de integración. SQLite cubre la suite rápida local.
 - Cola para envío de documentos e integraciones posteriores a la confirmación; las operaciones de negocio críticas son síncronas y transaccionales.
 
 ## Interpretación de tiempos
@@ -28,8 +28,7 @@ Los objetivos medibles del PDF se conservan y las referencias a Swing/JAR/Java s
 
 ## Dependencias futuras que requieren aprobación
 
-- Laravel Sanctum para tokens API.
-- Biblioteca de generación PDF y proveedor de WhatsApp.
+- Activación del proveedor real de WhatsApp.
 - Herramientas de observabilidad o almacenamiento externo no presentes en el proyecto.
 
 Estas decisiones están definidas arquitectónicamente, pero cada dependencia futura requiere justificar su necesidad y aprobar su incorporación.

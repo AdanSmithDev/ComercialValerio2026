@@ -38,6 +38,7 @@ class SaveProductRequest extends FormRequest
             'type' => [$editing ? 'prohibited' : 'required', Rule::enum(ProductType::class)],
             'lock_version' => [$editing ? 'required' : 'prohibited', 'integer', 'min:0'],
             'description' => ['nullable', 'string', 'max:1500'],
+            'image' => ['bail', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'standard_price' => $fractional ? ['prohibited'] : ['required', ...$price, 'min:0'],
             'stock_initial' => ! $editing && $type === ProductType::Fixed
                 ? ['required', 'integer', 'between:0,2147483647'] : ['prohibited'],
@@ -119,6 +120,10 @@ class SaveProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'image.image' => 'Selecciona una imagen JPG, PNG o WebP.',
+            'image.mimes' => 'Selecciona una imagen JPG, PNG o WebP.',
+            'image.max' => 'La imagen admite hasta 5 MB.',
+            'image.uploaded' => 'No se pudo cargar la imagen. Selecciónala de nuevo.',
             'required' => 'Completa el campo :attribute.',
             'boolean' => 'El valor de :attribute debe indicar un estado válido.',
             'integer' => 'Ingresa un número entero en :attribute.',
@@ -141,7 +146,7 @@ class SaveProductRequest extends FormRequest
     {
         return [
             'category_id' => 'categoría', 'name' => 'nombre', 'unit' => 'unidad base', 'type' => 'modalidad',
-            'lock_version' => 'versión del producto', 'description' => 'descripción', 'standard_price' => 'precio estándar',
+            'lock_version' => 'versión del producto', 'description' => 'descripción', 'standard_price' => 'precio estándar', 'image' => 'imagen',
             'stock_initial' => 'stock inicial', 'stock_threshold' => 'umbral', 'wholesale_enabled' => 'precio mayorista',
             'wholesale_min_quantity' => 'cantidad mínima mayorista', 'wholesale_price' => 'precio mayorista',
             'for_order' => 'habilitación para pedidos', 'order_type' => 'tipo de pedido',

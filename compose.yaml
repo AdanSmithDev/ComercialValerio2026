@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${PG_LOCAL_DATABASE:-cv_comercial_valerio}
+      POSTGRES_USER: ${PG_LOCAL_USERNAME:-valerio_owner}
+      POSTGRES_PASSWORD: ${PG_LOCAL_PASSWORD:?Define PG_LOCAL_PASSWORD para PostgreSQL local}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports:
+      - "127.0.0.1:${PG_LOCAL_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_data:

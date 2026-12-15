@@ -19,7 +19,7 @@ class InventoryController extends Controller
         }
 
         $search = $request->query('q');
-        $query = Product::query()->with(['category:id,name', 'sizes', 'presentations']);
+        $query = Product::query()->withoutArchived()->with(['category:id,name', 'sizes', 'presentations']);
         if (is_string($search) && $search !== '') {
             $term = Product::nameKey(mb_substr($search, 0, 120));
             $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_', '[' => '![']).'%';

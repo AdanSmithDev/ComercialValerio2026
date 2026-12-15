@@ -60,7 +60,7 @@ Las rutas exactas se registrarán en `routes/web.php` con estos nombres salvo AD
 2. Buscar producto y seleccionar talla/presentación; mostrar stock y precio calculado.
 3. Indicar cantidad y añadir/repetir ítems.
 4. Registrar uno o más pagos hasta igualar el total.
-5. Confirmar; Laravel bloquea stock, completa la venta y muestra el comprobante/estado del envío.
+5. Confirmar. Laravel bloquea el stock y abre el detalle de la venta completada. El comprobante se abre como PDF para descargar o imprimir. El envío de WhatsApp requiere aprobación del proveedor.
 
 El paso lógico puede contener varias interacciones en la misma página. Doble envío se evita deshabilitando el botón y usando idempotencia server-side.
 
@@ -108,6 +108,6 @@ El login dividido y el dashboard siguen la plantilla Metis de `C:/Projects/metis
 
 El dashboard operativo cuenta clientes registrados, excluye al Cliente Genérico y muestra los productos por modalidad en un gráfico animado. El Administrador también ve el total de alertas pendientes. El buscador toma sus entradas del mismo menú visible para el rol de sesión. La [etapa 03](../../06-aprendizaje/etapa-03/README.md) conserva el historial de la integración de Metis.
 
-La interfaz operativa publica clientes, catálogo e ingresos de inventario para ambos roles. El Administrador también puede gestionar empleados, categorías y productos, consultar la bitácora y editar parámetros. En Inventario el Administrador registra ajustes y consulta movimientos y alertas. Las pantallas comerciales y de reportes se publicarán junto con sus flujos.
+La interfaz operativa publica clientes, catálogo, inventario, caja y pedidos para ambos roles. Desde Ventas se puede consultar, filtrar y cancelar una venta. Desde Pedidos se puede registrar, editar, entregar y cancelar según su estado. El Administrador también puede gestionar empleados, categorías y productos, eliminar clientes sin historial, consultar reportes, consultar la bitácora y editar parámetros.
 
 Las maquetas solo se ejecutan en el entorno `testing` para las pruebas visuales. El servidor local usa las vistas operativas y los recursos compilados de Metis. Para publicar un módulo, implementar su flujo y pruebas, trasladar sus rutas al grupo operativo correspondiente y actualizar la [trazabilidad](../../01-requirements/traceability.md).

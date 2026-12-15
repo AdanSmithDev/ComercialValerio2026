@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Customers\DeleteCustomer;
 use App\Actions\Customers\SaveCustomer;
 use App\Http\Requests\Customers\FilterCustomersRequest;
 use App\Http\Requests\Customers\SaveCustomerRequest;
+use App\Models\CommercialTransaction;
 use App\Models\Customer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +41,18 @@ class CustomerController extends Controller
         Gate::authorize('create', Customer::class);
 
         return view('customers.form', ['customer' => null]);
+    }
+
+    /** RF-044 / CU-13. */
+    public function history(Customer $customer): View
+    {
+        Gate::authorize('view', $customer);
+
+        return view('customers.history', [
+            'customer' => $customer->load('person'),
+            'history' => CommercialTransaction::query()->where('customer_id', $customer->id)
+                ->latest('occurred_at')->latest('id')->paginate(15),
+        ]);
     }
 
     public function store(SaveCustomerRequest $request, SaveCustomer $saveCustomer): RedirectResponse
@@ -79,5 +93,23 @@ class CustomerController extends Controller
         Gate::authorize('changeStatus', $customer);
 
         return view('customers.confirm-status', ['customer' => $customer->load('person')]);
+    }
+
+    public function confirmDeletion(Customer $customer, DeleteCustomer $deleteCustomer): View
+    {
+        Gate::authorize('delete', $customer);
+
+        return view('customers.confirm-deletion', [
+            'customer' => $customer->load('person'),
+            'dependencies' => $deleteCustomer->dependencies($customer),
+        ]);
+    }
+
+    public function destroy(Customer $customer, DeleteCustomer $deleteCustomer): RedirectResponse
+    {
+        Gate::authorize('delete', $customer);
+        $deleteCustomer->handle($customer);
+
+        return redirect()->route('customers.index')->with('status', 'Cliente eliminado.');
     }
 }

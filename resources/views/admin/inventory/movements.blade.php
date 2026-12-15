@@ -18,9 +18,9 @@
             :fields="[['Producto', 'select', ['Selecciona un producto'], 'products.index'], ['Variante', 'select', ['Según modalidad'], 'variants'], ['Cantidad base', 'number'], ['Motivo']]" />
     </x-modules.registry-preview>
     @else
-        <x-modules.page-heading title="Movimientos de inventario" description="Consulta los cambios de stock y su responsable.">
+        <x-modules.page-heading title="Movimientos de inventario" description="Entradas, salidas y ajustes.">
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('inventory.index') }}">Ver existencias y ajustes</a>
+                <a class="btn btn-outline-primary" href="{{ route('inventory.index') }}">Ver stock y ajustes</a>
             </x-slot:actions>
         </x-modules.page-heading>
         @if (session('status'))
@@ -42,9 +42,15 @@
                 <tr>
                     <td>{{ \Illuminate\Support\Carbon::parse($movement->created_at, 'UTC')->setTimezone(config('app.timezone'))->format('d/m/Y H:i') }}</td>
                     <th scope="row">{{ $movement->product_name }}</th>
-                    <td>{{ $movement->variant_label ?? '—' }}</td>
+                <td>
+                    @if ($movement->presentation_quantity !== null)
+                        <x-ui.stock-quantity :value="$movement->presentation_quantity" :unit="$movement->unit" />
+                    @else
+                        {{ $movement->variant_label ?? '—' }}
+                    @endif
+                </td>
                     <td>{{ $types[$movement->type] }}</td>
-                    <td>{{ $movement->base_quantity }} {{ $movement->unit }}</td>
+                <td class="text-nowrap"><x-ui.stock-quantity :value="$movement->base_quantity" :unit="$movement->unit" /></td>
                     <td>{{ $movement->employee_name }}</td>
                     <td>{{ $movement->reason ?? '—' }}</td>
                 </tr>

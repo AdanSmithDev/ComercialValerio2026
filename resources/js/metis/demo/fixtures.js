@@ -17,7 +17,7 @@ const statuses = {
     active: ['Activo', 'success'], inactive: ['Inactivo', 'secondary'],
     completed: ['Completada', 'success'], cancelled: ['Cancelada', 'danger'],
     processing: ['En proceso', 'warning'], delivered: ['Entregado', 'success'], cancelledOrder: ['Cancelado', 'danger'],
-    available: ['Con existencia', 'success'], low: ['Bajo umbral', 'warning'], out: ['Sin existencia', 'danger'],
+    available: ['Con stock', 'success'], low: ['Stock bajo', 'warning'], out: ['Sin stock', 'danger'],
     success: ['Exitoso', 'success'], failure: ['Fallido', 'danger'],
 };
 
@@ -188,9 +188,17 @@ export function getChart(route, type, days = 7, id = '') {
         }
     }
     if (route === 'dashboard') {
+        if (id === 'salesByCategoryChart') {
+            const totals = new Map();
+            sales.forEach((sale, index) => {
+                if (sale.state !== 'completed') return;
+                const category = catalog[index % catalog.length][1];
+                totals.set(category, (totals.get(category) ?? 0) + sale.amount);
+            });
+            return { points: [...totals].map(([x, y]) => ({ x, y })) };
+        }
         if (id === 'userGrowthChart') data = customers;
         if (type === 'donut') data = orders;
-        if (type === 'treemap') data = products;
     }
     if (type === 'donut') {
         const groups = new Map();
@@ -202,8 +210,7 @@ export function getChart(route, type, days = 7, id = '') {
         }
         return { series: [...groups.values()], labels: [...groups.keys()] };
     }
-    if (type === 'radialBar') return { series: [Math.round(100 * count(inventory, 'available') / inventory.length)], labels: ['Con existencia'] };
-    if (type === 'treemap') return { series: [{ name: 'Catálogo', data: data.map(row => ({ x: row.cells[0], y: row.amount })) }] };
+    if (type === 'radialBar') return { series: [Math.round(100 * count(inventory, 'available') / inventory.length)], labels: ['Con stock'] };
     const length = Math.min(data.length, days === 365 ? 12 : days);
     const points = data.slice(0, length);
     const useAmount = points.some(row => row.amount > 0);

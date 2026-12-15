@@ -5,7 +5,7 @@
 @section('body-class', 'user-management')
 
 @section('content')
-    <x-modules.page-heading title="Clientes" description="Consulta y administración de clientes.">
+    <x-modules.page-heading title="Clientes" description="Contactos e historial.">
         <x-slot:actions>
             <a class="btn btn-primary" href="{{ route('customers.create') }}"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Nuevo cliente</a>
         </x-slot:actions>
@@ -24,7 +24,7 @@
         :paginator="$customers" empty="No se encontraron clientes con estos filtros.">
         <x-slot:filters>
             <x-modules.filters route="customers.index">
-                <x-modules.filter-field name="q" label="Buscar por nombre, teléfono o DNI" />
+                <x-modules.filter-field name="q" label="Buscar por nombre, teléfono o DNI" placeholder="Buscar cliente…" class="records-wide-field" />
                 <x-modules.filter-field name="status" label="Estado" :options="['active' => 'Activo', 'inactive' => 'Inactivo']" />
             </x-modules.filters>
         </x-slot:filters>
@@ -35,14 +35,16 @@
                 <td>{{ $customer->person->phone ?? '—' }}</td>
                 <td>{{ $customer->address }}</td>
                 <td><span @class(['badge', 'text-bg-success' => $customer->is_active, 'text-bg-secondary' => ! $customer->is_active])>{{ $customer->is_active ? 'Activo' : 'Inactivo' }}</span></td>
-                <td>
+                <x-modules.row-actions>
+                    <x-modules.row-action :href="route('customers.history', $customer)" icon="clock-history">Historial<span class="visually-hidden"> de {{ $customer->person->first_names }} {{ $customer->person->last_names }}</span></x-modules.row-action>
                     @can('update', $customer)
-                        <div class="d-flex flex-wrap gap-1">
-                            <a class="btn btn-sm btn-outline-primary" href="{{ route('customers.edit', $customer) }}">Editar<span class="visually-hidden"> cliente {{ $customer->person->dni }}</span></a>
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('customers.status.confirm', $customer) }}">{{ $customer->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> cliente {{ $customer->person->dni }}</span></a>
-                        </div>
+                        <x-modules.row-action :href="route('customers.edit', $customer)" icon="pencil" tone="edit">Editar<span class="visually-hidden"> cliente {{ $customer->person->dni }}</span></x-modules.row-action>
+                        <x-modules.row-action :href="route('customers.status.confirm', $customer)" icon="power" :tone="$customer->is_active ? 'secondary' : 'success'">{{ $customer->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> cliente {{ $customer->person->dni }}</span></x-modules.row-action>
+                        @can('delete', $customer)
+                            <x-modules.row-action :href="route('customers.delete.confirm', $customer)" icon="trash" tone="danger">Eliminar<span class="visually-hidden"> cliente {{ $customer->person->dni }}</span></x-modules.row-action>
+                        @endcan
                     @endcan
-                </td>
+                </x-modules.row-actions>
             </tr>
         @endforeach
     </x-modules.records>

@@ -29,10 +29,11 @@ class SaveCustomer
                 return $person->customer()->create(['address' => $data['address']]);
             }
 
+            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
             $customer->person()->firstOrFail()->update($personData);
             $customer->update(['address' => $data['address']]);
 
             return $customer;
-        });
+        }, 3);
     }
 }

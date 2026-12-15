@@ -38,19 +38,24 @@
             </x-slot:filters>
             @foreach ($categories as $category)
                 <tr>
-                    <th scope="row">{{ $category->name }}</th>
+                    <th scope="row">
+                        <div class="d-flex align-items-center gap-2">
+                            @if ($imageUrl = $category->imageUrl())
+                                <img class="rounded border object-fit-cover" src="{{ $imageUrl }}" alt="" width="40" height="40" loading="lazy">
+                            @endif
+                            {{ $category->name }}
+                        </div>
+                    </th>
                     <td>{{ $category->description ?? '—' }}</td>
                     <td><span @class(['badge', 'text-bg-success' => $category->is_active, 'text-bg-secondary' => ! $category->is_active])>{{ $category->is_active ? 'Activa' : 'Inactiva' }}</span></td>
                     <td>{{ $category->products_count }}</td>
-                    <td>
-                        <div class="d-flex flex-wrap gap-1">
-                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.categories.edit', $category) }}">Editar<span class="visually-hidden"> {{ $category->name }}</span></a>
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.categories.status.confirm', $category) }}">{{ $category->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> {{ $category->name }}</span></a>
-                            @if ($category->products_count === 0)
-                                <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.categories.delete.confirm', $category) }}">Eliminar<span class="visually-hidden"> {{ $category->name }}</span></a>
-                            @endif
-                        </div>
-                    </td>
+                    <x-modules.row-actions>
+                        <x-modules.row-action :href="route('admin.categories.edit', $category)" icon="pencil" tone="edit">Editar<span class="visually-hidden"> {{ $category->name }}</span></x-modules.row-action>
+                        <x-modules.row-action :href="route('admin.categories.status.confirm', $category)" icon="power" :tone="$category->is_active ? 'secondary' : 'success'">{{ $category->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> {{ $category->name }}</span></x-modules.row-action>
+                        @if ($category->products_count === 0)
+                            <x-modules.row-action :href="route('admin.categories.delete.confirm', $category)" icon="trash" tone="danger">Eliminar<span class="visually-hidden"> {{ $category->name }}</span></x-modules.row-action>
+                        @endif
+                    </x-modules.row-actions>
                 </tr>
             @endforeach
         </x-modules.records>

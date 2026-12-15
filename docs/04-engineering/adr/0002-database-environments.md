@@ -1,18 +1,40 @@
-# ADR-0002: SQL Server productivo y SQLite rápido
+# ADR-0002. Consolidación de PostgreSQL
 
-- Estado: Aceptada
-- Fecha: 2026-08-18
-
-## Contexto
-
-La fuente diseña SQL Server, mientras el esqueleto Laravel y `phpunit.xml` usan SQLite. SQLite acelera el trabajo local, pero no reproduce bloqueos, collation, tipos e índices de SQL Server.
+- Aceptada el 9 de diciembre de 2026. Actualiza la decisión del 18 de agosto de 2026.
+- Trazabilidad DP-018, RNF-001, RNF-002 y RNF-003.
 
 ## Decisión
 
-Mantener SQLite para las pruebas rápidas y el arranque inmediato. PostgreSQL 16 es una opción local persistente. Microsoft SQL Server es la base objetivo de producción y requiere una suite de integración antes de publicar. Las migraciones Laravel comparten el modelo y documentan el SQL específico por motor.
+PostgreSQL 16 es el motor de producción y de integración. Las migraciones Laravel son la fuente del esquema en `public`. SQLite sigue disponible para el desarrollo inmediato, Pest rápido y las bases efímeras de Playwright. La aplicación exige PostgreSQL al arrancar en producción. La cuenta del proceso web y de los workers tiene permisos de ejecución acotados. La cuenta dueña aplica migraciones mediante un proceso separado.
 
-## Consecuencias
+## Comparación de las tres implementaciones
 
-- Feedback local rápido sin perder validación del motor real.
-- CI y entorno de integración necesitan SQL Server y drivers PHP compatibles.
-- Una prueba que solo pasa en SQLite no cierra riesgos de concurrencia o compatibilidad SQL.
+El SQL Server original tiene tablas operativas, 31 procedimientos, 14 triggers, 10 vistas, 22 funciones, 2 tipos de tabla y cinco procedimientos con cursores. Buena parte de su lógica estaba acoplada a la aplicación Java y a su sesión SQL. PostgreSQL local ya ejecuta las migraciones Laravel. Al auditarlo tenía 31 migraciones, cero transacciones y un esquema archivado `valerio_legacy` con el modelo previo. El modelo Laravel incluye 22 tablas de dominio, con mejoras en identidad, catálogo, inventario e historia comercial. Los scripts, la documentación técnica y los AGENTS del repositorio Java se consultaron como evidencia del diseño anterior.
+
+| Evidencia original | Estado de PostgreSQL y Laravel | Decisión |
+|---|---|---|
+| `DDL.sql`, índices y catálogos de estados, roles, tipos y variantes | Claves compuestas impiden asignar variantes ajenas. Hay unicidad normalizada, índices filtrados y estados explícitos. | Conservar las migraciones, la clave de cliente genérico, la alerta pendiente única y los nombres normalizados. Sustituir catálogos de estados y discriminadores legados por los valores estables del dominio. |
+| `TVF_y_SF.sql` y SP de persona, categoría, autenticación y parámetros | Form Requests y Actions usan Eloquent, hash de credenciales, bloqueo configurable y permisos web. DNI y teléfono tienen restricciones en la base. | Mantener las validaciones, el Argon2id y las Policies. Sustituir los parámetros tabulares y `SESSION_CONTEXT` por datos validados y el actor explícito de Laravel. Verificar los límites entre entidades con claves foráneas. |
+| `sp_DescontarStock_Detalle`, `sp_AplicarAjusteInventario`, triggers de producto, variantes y movimientos, cursores de stock y alertas | Las entradas, ajustes y alertas usan bloqueo de producto, versión, aritmética decimal y kardex append-only. Ropa deriva stock de las tallas. Los fraccionables preservan la presentación y la cantidad base. | Conservar las Actions de inventario y las restricciones de forma. Recuperar salidas, reservas y reversiones exactas en las Actions de ventas/pedidos usando la misma transacción y orden de bloqueo. El stock derivado reemplaza el cursor de recálculo. |
+| `sp_RegistrarVenta`, `sp_RegistrarPedido`, edición/cancelación/entrega, pagos y triggers comerciales | PostgreSQL comprueba subtipos, estados, cuadre de detalle y pagos, cliente identificado y repartidor. Conserva la cabecera y protege las líneas de transacciones cerradas frente a edición y borrado. Las pantallas comerciales son vistas de demostración. | Mantener la integridad entre tablas y la protección histórica en PostgreSQL. Las Actions comerciales calculan precios, administran stock y autorizan al operador. |
+| Comprobante, `OrdenCompra` y PDFs binarios | Laravel guarda revisiones con renglones inmutables y metadatos del archivo privado. | Conservar la historia versionada, los identificadores únicos y los estados de generación. Exigir una venta completada o un pedido entregado para asociar un nuevo comprobante. La generación y entrega de archivos requieren sus flujos Laravel. |
+| `VW.sql`, SP de reportes y cursores de clientes frecuentes y pedidos pendientes | La base tiene índices por cliente y fecha, líneas con categoría histórica, pagos normalizados y fecha de finalización. Los reportes siguen en demostración. | Recuperar historial por cliente, pendientes y agregados diario, mensual y de rotación mediante consultas por conjuntos. Los reportes usan el rango de finalización y excluyen pedidos en proceso y cancelaciones. Incorporar vistas o índices adicionales cuando un consumidor y su plan de ejecución los justifiquen. |
+| `Security.sql`, contexto de empleado y depuración de bitácora | Laravel aplica permisos por usuario. PostgreSQL protege contra actualización, eliminación y truncado de los historiales append-only. | Operar con una cuenta sin propiedad ni privilegios de DDL. Conservar la bitácora según BR-005 y BR-050. Retirar del diseño operativo el borrado histórico, las credenciales de ejemplo y los permisos amplios por rol SQL del cliente Java. |
+| `InstallAll.sql`, `install_db.ps1`, catálogos, personas, lotes e inventario de ejemplo | Migraciones generan los pagos y parámetros base. `db:seed` crea el cliente genérico. Se importaron 284 productos de `ProductBatches.sql` mediante las Actions de catálogo e inventario. | Instalar mediante Artisan y conservar la conciliación del kardex. El archivo original identifica los lotes como datos de ejemplo. La aprobación de datos productivos incluye validar el catálogo y las existencias físicas. |
+| `MaintenancePlan.sql` y SQL Agent | El producto requiere recuperar también documentos privados. | Usar respaldos PostgreSQL con WAL y recuperación a un punto en el tiempo para RNF-002. Complementar con respaldos lógicos verificables y una copia coordinada de archivos. |
+
+## Integridad y compatibilidad
+
+- Las restricciones diferibles inspeccionan el estado final del agregado en la misma transacción. Una edición de pedido puede reemplazar sus líneas y actualizar el cabecero en cualquier orden dentro de esa transacción. Los cambios en filas hijas serializan la comprobación contra la misma fila de `transactions`. La migración valida las transacciones previas y aborta si detecta una inconsistencia.
+- SQL Server usaba `GO`, TVP, `MERGE`, `inserted/deleted`, hints de tabla, funciones de fecha y SQL Agent. Se reemplazan por migraciones, colecciones de Laravel, operaciones por conjuntos, bloqueos de fila y herramientas PostgreSQL. Los bloques históricos específicos del motor permanecen en las migraciones anteriores para conservar su historia.
+- PostgreSQL almacena importes con `numeric`, que puede redondear según la escala al escribir. Se rechaza `NaN` en valores de inventario y comerciales. Laravel debe validar la escala de entrada y calcular importes con aritmética decimal. Las columnas históricas sin zona conservan su convención por tabla. Las fechas nuevas de inventario usan UTC. Los reportes deben traducir el día comercial a límites de tiempo antes de filtrar. [Tipos numéricos de PostgreSQL](https://www.postgresql.org/docs/16/datatype-numeric.html).
+- Los índices existentes por producto y fecha del kardex, cliente y fecha de transacción, y estado y fecha de finalización cubren las consultas operativas correspondientes. El índice legado de detalle por producto y talla no distingue presentaciones. Se mantienen las líneas numeradas y las claves de variante de Laravel. Para búsquedas que contienen texto, medir el plan en PostgreSQL con el tamaño y la collation de producción antes de decidir índices especializados.
+- El esquema `valerio_legacy` permanece fuera del `search_path` operativo. Importar datos desde SQL Server o elegir el momento de conmutación requiere reconciliar personas, variantes, pagos, movimientos, PDFs y secuencias, y validar un respaldo restaurable del entorno real.
+
+## Verificación
+
+`composer quality` conserva las puertas rápidas. `composer test:pgsql` ejecuta las migraciones y comprueba las reglas PostgreSQL en una base efímera. La aceptación de RNF-001 y RNF-002 requiere datos de volumen representativo y un simulacro sobre la infraestructura de destino. Las pantallas de ventas, pedidos y reportes requieren sus propias pruebas de aceptación.
+
+[Configuración local](../local-development.md) · [Despliegue y recuperación](../deployment.md) · [Diseño del esquema](../../03-design/database.md)
+
+[Triggers diferibles en PostgreSQL 16](https://www.postgresql.org/docs/16/sql-createtrigger.html) · [Bloqueos de fila](https://www.postgresql.org/docs/16/explicit-locking.html)

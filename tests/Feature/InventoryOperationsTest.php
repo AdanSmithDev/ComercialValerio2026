@@ -97,19 +97,26 @@ test('RF-029 combines movement type, category, product, date and responsible use
 
 test('RF-039 creates and closes threshold alerts after actual adjustment and replenishment', function (): void {
     $admin = User::factory()->create(['role' => 'Administrator']);
-    $product = Product::factory()->create(['stock_threshold' => '8'])->refresh();
+    $product = Product::factory()->create(['name' => 'Café molido', 'stock_threshold' => '8'])->refresh();
     $this->actingAs($admin)->post(route('admin.inventory.adjustments.store', $product), [
         'quantity' => 4, 'lock_version' => $product->lock_version, 'reason' => 'Merma',
     ])->assertRedirect();
     expect($product->refresh()->status->value)->toBe('InactiveThreshold');
     $this->assertDatabaseHas('stock_alerts', ['product_id' => $product->id, 'stock_base' => '6', 'processed_at' => null]);
+    $this->get(route('admin.inventory.alerts.index', ['q' => 'CAFE', 'status' => 'pending']))
+        ->assertOk()->assertSeeText('Café molido')->assertSeeText('Procesar alerta');
 
     $this->post(route('inventory.entries.store', $product), [
         'quantity' => 2, 'lock_version' => $product->lock_version,
     ])->assertRedirect();
     expect($product->refresh()->status->value)->toBe('Active');
     expect(DB::table('stock_alerts')->where('product_id', $product->id)->whereNotNull('processed_at')->exists())->toBeTrue();
-    $this->get(route('admin.inventory.alerts.index'))->assertOk()->assertSeeText('Automáticamente');
+    $this->get(route('admin.inventory.alerts.index', ['q' => 'cafe', 'status' => 'processed']))
+        ->assertOk()->assertSeeText('Café molido')->assertSeeText('Automáticamente')->assertDontSeeText('Procesar alerta');
+    $this->get(route('admin.inventory.alerts.index', ['q' => 'cafe', 'status' => 'pending']))
+        ->assertOk()->assertDontSeeText('Café molido');
+    $this->getJson(route('admin.inventory.alerts.index', ['status' => 'unknown']))
+        ->assertUnprocessable()->assertJsonValidationErrors('status');
 });
 
 test('RF-039 audits a manual override and restores the threshold rule at zero', function (): void {

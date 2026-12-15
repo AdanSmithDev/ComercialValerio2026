@@ -34,13 +34,31 @@ test('RF-001 shows the login form and protects the dashboard', async ({ page }) 
     await expect(page.getByLabel('Usuario')).toBeVisible();
     await expect(page.getByLabel('Contraseña')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Metis' })).toBeVisible();
+    await expect(page.getByText('Acceso exclusivo para personal autorizado.')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Metis' })).toHaveCount(0);
+    const facade = page.getByRole('img', { name: "Fachada turquesa de Comercial's Valerio" });
+    await expect(facade).toBeVisible();
+    await expect(facade).toHaveCSS('background-size', 'cover');
+    expect(await facade.evaluate(async element => {
+        const image = new Image();
+        image.src = getComputedStyle(element).backgroundImage.slice(5, -2);
+        await image.decode();
+        return image.naturalWidth;
+    })).toBeGreaterThan(0);
+    await expect(page.locator('svg.auth-aurora:visible')).toHaveCount(3);
     const password = page.getByLabel('Contraseña');
     await password.fill('clave-de-prueba');
     await page.getByRole('button', { name: 'Mostrar' }).click();
     await expect(password).toHaveAttribute('type', 'text');
     await expect(page.getByRole('button', { name: 'Ocultar' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Ocultar' }).click();
+    await page.getByLabel('Contraseña').focus();
+    await page.getByLabel('Contraseña').evaluate(element => element.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, modifierCapsLock: true }),
+    ));
+    await expect(page.getByText('Bloq Mayús está activado.')).toBeVisible();
+    await page.getByLabel('Usuario').focus();
+    await expect(page.getByText('Bloq Mayús está activado.')).toBeHidden();
     await expect(password).toHaveAttribute('type', 'password');
 });
 

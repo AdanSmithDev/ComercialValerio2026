@@ -38,7 +38,10 @@
                                     <th scope="row" x-text="item.name"></th>
                                     <td x-text="item.quantity"></td>
                                     <td x-text="formatPrice(item.price * item.quantity)"></td>
-                                    <td><button class="btn btn-sm btn-outline-danger" type="button" x-on:click="removeItem(item.id)">Quitar</button></td>
+                                    <x-modules.row-actions>
+                                        <x-modules.row-action icon="trash" tone="danger" x-on:click="removeItem(item.id)"
+                                            x-bind:aria-label="'Quitar ' + item.name">Quitar</x-modules.row-action>
+                                    </x-modules.row-actions>
                                 </tr>
                             </template>
                             <tr x-show="!items.length"><td colspan="4" class="text-muted text-center py-4">Agrega un producto de muestra.</td></tr>

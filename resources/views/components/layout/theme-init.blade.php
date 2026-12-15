@@ -1,5 +1,5 @@
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/svg+xml" href="{{ asset('brand/favicon.svg') }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}?v=valerio" sizes="16x16 32x32 64x64">
 <script>
     try {
         const preference = localStorage.getItem('theme') ?? localStorage.getItem('cv-color-scheme');

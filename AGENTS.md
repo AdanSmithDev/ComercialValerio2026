@@ -18,7 +18,7 @@ Estas reglas complementan las pautas técnicas de Laravel incluidas más abajo.
 - Usar Blade, Bootstrap 5.3, la plantilla Metis y Vite para la interfaz. No introducir un framework SPA sin una decisión ADR y aprobación de dependencias.
 - Aplicar DDD de forma pragmática: Eloquent en `app/Models`, casos de uso en `app/Actions/<Modulo>`, reglas complejas en `app/Domain/<Modulo>` y adaptadores externos detrás de contratos. No crear repositorios que solo envuelvan Eloquent.
 - Usar Form Requests, Policies/Gates, API Resources, eventos, jobs, migraciones, factories y seeders siguiendo convenciones Laravel.
-- Microsoft SQL Server es el destino de producción; SQLite se usa localmente y en la suite rápida. Toda lógica sensible a concurrencia o SQL debe verificarse también contra SQL Server.
+- PostgreSQL 16 es el motor de producción e integración. SQLite se usa en el arranque local y en la suite rápida. Toda lógica sensible a concurrencia o al dialecto SQL debe verificarse también contra PostgreSQL. SQL Server es referencia histórica.
 
 ## Límites del producto
 
@@ -37,6 +37,11 @@ Estas reglas complementan las pautas técnicas de Laravel incluidas más abajo.
 - Rector se ejecuta primero con `--dry-run`; sus cambios nunca se aceptan sin revisión y pruebas.
 - PHP Metrics genera el informe de complejidad/acoplamiento; Playwright cubre los flujos web críticos.
 - Laravel Boost y su `search-docs` se consultan antes de cambios de código Laravel cuando estén disponibles.
+- Para cambios de interfaz, consultar `PRODUCT.md` y `DESIGN.md`, y activar las skills pertinentes de `.agents/skills/`: `bootstrap-metis-development`, `frontend-visual-testing`, `impeccable` y `ui-ux-pro-max`. Conservar Blade, Bootstrap, Metis, Sass, Alpine.js y ApexCharts.
+- Usar `npm run test:a11y` para auditoría axe-core y `npm run test:visual` para regresión de las capturas Metis. Actualizar las capturas solo tras revisar visualmente un cambio intencional con `npm run test:visual:update`.
+- Chrome DevTools MCP y Playwright MCP sirven para inspección del navegador. Las pruebas E2E usan el servidor y la SQLite temporales definidos en `playwright.config.ts`; no apuntarlas a bases persistentes.
+- En Windows, buscar referencias de UI/UX Pro Max con `npm run ui:search -- "contrast" --domain ux -n 2` (`py -3.13`). Sus resultados sobre Inertia no cambian la plataforma Blade aprobada.
+- `.codex/config.toml` conecta Laravel Boost MCP al proyecto; abrir una nueva sesión de Codex si las herramientas no aparecen en la sesión actual. Mantener los hooks de Impeccable en un solo ámbito efectivo.
 - Git se usa para revisar alcance y diferencias; no mezclar cambios ajenos ni usar comandos destructivos para limpiar el trabajo del usuario.
 
 <laravel-boost-guidelines>

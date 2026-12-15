@@ -16,6 +16,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 class ProductController extends Controller
 {
@@ -72,7 +73,7 @@ class ProductController extends Controller
 
     private function form(?Product $product, ProductType $type): View
     {
-        $categories = Category::query()->where(static function (Builder $query) use ($product): void {
+        $categories = Category::query()->withoutArchived()->where(static function (Builder $query) use ($product): void {
             $query->where('is_active', true);
             if ($product !== null) {
                 $query->orWhereKey($product->category_id);
@@ -86,11 +87,13 @@ class ProductController extends Controller
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
+        $image = $request->file('image');
 
         $saved = $save->handle(
             $product, $request->productType(), $request->integer('category_id'), $request->attributesForProduct(),
             $product === null ? $request->integer('stock_initial') : 0, $request->sizes(), $request->presentations(),
             $actor, $request->integer('lock_version'),
+            $image instanceof UploadedFile ? ['filename' => $image->hashName(), 'temporaryPath' => $image->getPathname()] : null,
         );
 
         return redirect()->route('products.show', $saved)->with('status', $product === null ? 'Producto registrado.' : 'Producto actualizado.');

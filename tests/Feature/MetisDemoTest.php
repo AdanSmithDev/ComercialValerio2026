@@ -9,10 +9,10 @@ test('RNF-004 exposes Metis fixtures in testing only when explicitly requested',
     $this->actingAs(User::factory()->create(['role' => 'Employee']));
 
     config(['ui.demo' => false]);
-    $this->get(route('sales.index', ['metis_demo' => 1]))->assertNotFound();
+    $this->get(route('sales.index', ['metis_demo' => 1]))->assertOk()->assertDontSee('data-metis-demo', false);
 
     config(['ui.demo' => true]);
-    $this->get(route('sales.index'))->assertNotFound();
+    $this->get(route('sales.index'))->assertOk()->assertDontSee('data-metis-demo', false);
     $this->get(route('sales.index', ['metis_demo' => 1]))
         ->assertOk()
         ->assertSee('data-metis-demo="sales.index"', false)
@@ -30,6 +30,6 @@ test('RNF-004 keeps previews out of the server used by local and production oper
     if ($allowed) {
         $response->assertOk()->assertSee('data-metis-demo="sales.index"', false);
     } else {
-        $response->assertNotFound();
+        $response->assertOk()->assertDontSee('data-metis-demo', false);
     }
 })->with([['testing', true], ['local', false], ['production', false]]);

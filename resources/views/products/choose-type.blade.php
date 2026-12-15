@@ -4,7 +4,7 @@
 @section('page', 'products')
 
 @section('content')
-    <x-modules.page-heading title="Nuevo producto" description="Elige la modalidad del producto." />
+    <x-modules.page-heading title="Nuevo producto" description="Modalidades de venta." />
     <div class="row g-3">
         @foreach ($types as $type)
             <div class="col-12 col-md-4">

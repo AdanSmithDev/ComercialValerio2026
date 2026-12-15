@@ -68,7 +68,7 @@ class EmployeeController extends Controller
 
     public function store(SaveEmployeeRequest $request, ManageEmployeeAccount $accounts): RedirectResponse
     {
-        [$employee, $password] = $accounts->create($request->identity());
+        [$employee, $password] = $accounts->create($request->identity(), $request->string('password')->toString());
 
         return $this->redirect('Empleado registrado.', $employee->username, $password);
     }
@@ -96,10 +96,10 @@ class EmployeeController extends Controller
 
     public function changeCredentials(UpdateEmployeeCredentialsRequest $request, User $employee, ManageEmployeeAccount $accounts): RedirectResponse
     {
-        $username = $request->string('username')->toString();
-        $password = $accounts->changeCredentials($employee, $username, $request->boolean('reset_password'));
+        $password = $request->string('password')->toString();
+        $updated = $accounts->changeCredentials($employee, $password);
 
-        return $this->redirect('Credenciales actualizadas.', $username, $password);
+        return $this->redirect('Credenciales actualizadas.', $updated->username, $password);
     }
 
     public function confirmStatus(User $employee): View
@@ -136,7 +136,7 @@ class EmployeeController extends Controller
         return $this->redirect('Empleado eliminado.');
     }
 
-    private function redirect(string $status, ?string $username = null, ?string $password = null): RedirectResponse
+    private function redirect(string $status, ?string $username = null, #[\SensitiveParameter] ?string $password = null): RedirectResponse
     {
         $response = redirect()->route('admin.employees.index')->with('status', $status);
 

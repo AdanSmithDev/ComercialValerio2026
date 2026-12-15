@@ -4,10 +4,16 @@
 
 @section('content')
     <div class="auth-layout">
+        <div class="auth-scene" role="img" aria-label="Fachada turquesa de Comercial's Valerio"></div>
+        @include('auth.aurora', ['placement' => 'background'])
+
         <main class="auth-main">
+            @include('auth.aurora', ['placement' => 'top'])
+            @include('auth.aurora', ['placement' => 'bottom'])
+
             <div class="auth-topbar">
                 <a class="auth-brand" href="{{ route('home') }}">
-                    <img src="{{ asset('brand/metis-logo.svg') }}" alt="" width="28" height="28">
+                    <span class="valerio-brand-mark" aria-hidden="true">V</span>
                     <span>Comercial's Valerio</span>
                 </a>
                 <x-layout.theme-toggle class="btn btn-sm btn-outline-secondary" />
@@ -15,8 +21,9 @@
 
             <div class="auth-body" x-data="loginForm">
                 <div class="auth-heading">
+                    <span class="auth-heading-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
                     <h1>Ingresar</h1>
-                    <p>Usa tus credenciales para acceder al panel.</p>
+                    <p>Accede con tu cuenta de trabajo.</p>
                 </div>
 
                 @if ($errors->any())
@@ -25,19 +32,22 @@
 
                 <form class="auth-form" method="post" action="{{ route('login.store') }}" x-on:submit="submitting = true" x-on:pageshow.window="submitting = false">
                     @csrf
-                    <div class="mb-3">
+                    <div class="auth-form-group">
                         <label class="form-label" for="username">Usuario</label>
-                        <input id="username" name="username" type="text" value="{{ old('username') }}" autocomplete="username"
-                               autocapitalize="none" spellcheck="false" required
-                               class="form-control @error('username') is-invalid @enderror" placeholder="Tu usuario"
-                               @error('username') aria-invalid="true" aria-describedby="login-error" @enderror>
-                    </div>
-                    <div class="mb-4">
-                        <div class="form-label-row">
-                            <label class="form-label" for="password">Contraseña</label>
+                        <div class="auth-field">
+                            <i class="bi bi-person auth-field-icon" aria-hidden="true"></i>
+                            <input id="username" name="username" type="text" value="{{ old('username') }}" autocomplete="username"
+                                   autocapitalize="none" spellcheck="false" required
+                                   class="form-control @error('username') is-invalid @enderror" placeholder="Tu usuario"
+                                   @error('username') aria-invalid="true" aria-describedby="login-error" @enderror>
                         </div>
-                        <div class="auth-password">
+                    </div>
+                    <div class="auth-form-group">
+                        <label class="form-label" for="password">Contraseña</label>
+                        <div class="auth-field auth-password">
+                            <i class="bi bi-lock auth-field-icon" aria-hidden="true"></i>
                             <input id="password" name="password" type="password" x-bind:type="showPassword ? 'text' : 'password'"
+                                   x-on:keydown="checkCapsLock($event)" x-on:keyup="checkCapsLock($event)" x-on:blur="capsLock = false"
                                    autocomplete="current-password" class="form-control @error('password') is-invalid @enderror"
                                    placeholder="Tu contraseña" required
                                    @error('password') aria-invalid="true" aria-describedby="login-error" @enderror>
@@ -47,31 +57,30 @@
                                 <i class="bi bi-eye" x-bind:class="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
                             </button>
                         </div>
+                        <p class="auth-caps-note small mt-2 mb-0" role="status" x-cloak x-show="capsLock">
+                            <i class="bi bi-arrow-up-square me-1" aria-hidden="true"></i>Bloq Mayús está activado.
+                        </p>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100" x-bind:disabled="submitting">
+                    <button type="submit" class="btn btn-primary w-100" x-bind:disabled="submitting" x-bind:aria-busy="submitting">
                         <span class="spinner-border spinner-border-sm me-2" x-show="submitting" x-cloak aria-hidden="true"></span>
                         <span x-text="submitting ? 'Ingresando…' : 'Entrar'">Entrar</span>
+                        <i class="bi bi-arrow-right" x-show="!submitting" aria-hidden="true"></i>
                     </button>
                 </form>
                 <p class="auth-footnote">Solicita tus credenciales a la administración.</p>
             </div>
-
-            <p class="auth-legal">Acceso exclusivo para personal autorizado. <x-template-credit /></p>
         </main>
 
-        <aside class="auth-aside" aria-label="Información del sistema">
-            <div class="auth-aside-inner">
-                <p class="auth-quote">Gestión de Comercial's Valerio.</p>
-                <ul class="auth-points">
-                    <li><i class="bi bi-check" aria-hidden="true"></i><span>Consulta el panel al iniciar sesión.</span></li>
-                    <li><i class="bi bi-check" aria-hidden="true"></i><span>Las opciones disponibles dependen de tu rol.</span></li>
-                    <li><i class="bi bi-check" aria-hidden="true"></i><span>Los intentos de acceso quedan registrados.</span></li>
+        <aside class="auth-presentation" aria-label="Comercial's Valerio">
+            <div class="auth-photo-brand"><span class="valerio-brand-mark" aria-hidden="true">V</span> Valerio</div>
+            <div>
+                <p class="auth-photo-title">Sistema de gestión<br>para tu comercial</p>
+                <ul class="auth-features list-unstyled">
+                    <li><span class="auth-feature-icon"><x-icon name="cart" /></span><span><strong>Ventas</strong><small>Controla tus ventas</small></span></li>
+                    <li><span class="auth-feature-icon"><x-icon name="boxes" /></span><span><strong>Inventario</strong><small>Gestiona tus productos</small></span></li>
+                    <li><span class="auth-feature-icon"><x-icon name="trend" /></span><span><strong>Reportes</strong><small>Analiza tu negocio</small></span></li>
                 </ul>
-                <dl class="auth-stats">
-                    <div><dt>1994</dt><dd>Inicio del negocio</dd></div>
-                    <div><dt>2012</dt><dd>Formalización</dd></div>
-                    <div><dt>2</dt><dd>Roles de acceso</dd></div>
-                </dl>
+                <span class="auth-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> El Sauce - Las Lomas, Piura</span>
             </div>
         </aside>
     </div>

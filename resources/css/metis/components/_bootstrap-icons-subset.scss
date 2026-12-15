@@ -31,6 +31,8 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 
 .bi-activity::before { content: "\f66b"; }
 .bi-archive::before { content: "\f10d"; }
+.bi-bar-chart-fill::before { content: "\f17a"; }
+.bi-stack::before { content: "\f585"; }
 .bi-arrow-clockwise::before { content: "\f116"; }
 .bi-arrow-counterclockwise::before { content: "\f117"; }
 .bi-arrow-down::before { content: "\f128"; }
@@ -41,6 +43,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-arrows-fullscreen::before { content: "\f14d"; }
 .bi-award::before { content: "\f154"; }
 .bi-bag-check::before { content: "\f171"; }
+.bi-bank::before { content: "\f62e"; }
 .bi-bell::before { content: "\f18a"; }
 .bi-bell-slash::before { content: "\f631"; }
 .bi-book::before { content: "\f194"; }
@@ -77,6 +80,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-cloud-upload::before { content: "\f2c0"; }
 .bi-code-slash::before { content: "\f2c6"; }
 .bi-copy::before { content: "\f759"; }
+.bi-credit-card::before { content: "\f2dc"; }
 .bi-currency-dollar::before { content: "\f636"; }
 .bi-dash::before { content: "\f2ea"; }
 .bi-download::before { content: "\f30a"; }
@@ -161,6 +165,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-send::before { content: "\f6c0"; }
 .bi-share::before { content: "\f52e"; }
 .bi-shield-check::before { content: "\f52f"; }
+.bi-shop::before { content: "\f543"; }
 .bi-shield-exclamation::before { content: "\f530"; }
 .bi-shield-lock::before { content: "\f538"; }
 .bi-sort-down::before { content: "\f575"; }

@@ -15,8 +15,8 @@
             <x-layout.topbar />
             <x-layout.sidebar />
             <div class="sidebar-backdrop" aria-hidden="true"></div>
-            <main id="main-content" class="admin-main">
-                <div class="container-fluid p-4 p-lg-4">
+            <main id="main-content" class="admin-main" tabindex="-1">
+                <div class="container-fluid p-3 p-lg-4">
                     @metisDemo
                         <div class="alert alert-info d-flex align-items-center gap-2 mb-4" role="status">
                             <i class="bi bi-info-circle" aria-hidden="true"></i>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Catalog\ManageCategoryStatus;
+use App\Actions\Catalog\SaveCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterCategoriesRequest;
 use App\Http\Requests\Admin\SaveCategoryRequest;
@@ -10,17 +11,20 @@ use App\Http\Requests\Admin\UpdateCategoryStatusRequest;
 use App\Models\Category;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CategoryController extends Controller
 {
+    public function __construct(private readonly SaveCategory $saveCategory) {}
+
     public function index(FilterCategoriesRequest $request): View
     {
-        $query = Category::query()->withCount('products')
+        $query = Category::query()->withoutArchived()->withCount('products')
             ->when($request->filled('q'), static fn (Builder $categories) => $categories->whereLike(
                 'name_key', '%'.Category::nameKey($request->string('q')->toString()).'%',
             ))
@@ -41,7 +45,7 @@ class CategoryController extends Controller
     /** RF-014 / CU-14. */
     public function store(SaveCategoryRequest $request): RedirectResponse
     {
-        $this->save($request, new Category);
+        $this->save($request, null);
 
         return $this->redirect('Categoría registrada.');
     }
@@ -49,6 +53,15 @@ class CategoryController extends Controller
     public function edit(Category $category): View
     {
         return view('admin.categories.form', ['category' => $category]);
+    }
+
+    public function image(Category $category, string $filename): StreamedResponse
+    {
+        $path = Category::IMAGE_UPLOAD_DIRECTORY.'/'.$filename;
+        $disk = Storage::disk('local');
+        abort_unless($category->image_path === $path && $disk->exists($path), 404);
+
+        return $disk->response($path, $filename, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     /** RF-015 / CU-15. */
@@ -87,30 +100,25 @@ class CategoryController extends Controller
             }
 
             $current->delete();
+            if ($current->image_path !== null) {
+                $imagePath = $current->image_path;
+                DB::afterCommit(static fn (): bool => Storage::disk('local')->delete($imagePath));
+            }
         }, 3);
 
         return $this->redirect('Categoría eliminada.');
     }
 
-    private function save(SaveCategoryRequest $request, Category $category): void
+    private function save(SaveCategoryRequest $request, ?Category $category): void
     {
-        $name = $request->string('name')->toString();
-        $nameKey = Category::nameKey($name);
-
-        try {
-            $category->fill([
-                'name' => $name,
-                'name_key' => $nameKey,
-                'description' => $request->validated('description'),
-            ])->save();
-        } catch (QueryException $exception) {
-            $duplicate = $exception instanceof UniqueConstraintViolationException
-                || (($exception->errorInfo[0] ?? null) === '23000' && in_array($exception->errorInfo[1] ?? null, [2601, 2627, '2601', '2627'], true));
-            if (! $duplicate) {
-                throw $exception;
-            }
-            throw ValidationException::withMessages(['name' => 'Ya existe una categoría con ese nombre.']);
-        }
+        $image = $request->file('image');
+        $description = $request->validated('description');
+        $this->saveCategory->handle(
+            $category,
+            $request->string('name')->toString(),
+            is_string($description) ? $description : null,
+            $image instanceof UploadedFile ? ['filename' => $image->hashName(), 'temporaryPath' => $image->path()] : null,
+        );
     }
 
     private function redirect(string $message): RedirectResponse

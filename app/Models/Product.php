@@ -6,6 +6,8 @@ use App\Domain\Catalog\ProductStatus;
 use App\Domain\Catalog\ProductType;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ProductStatus $status
  * @property int $category_id
  * @property string $name
+ * @property ?string $reference_image_path
  * @property string $unit
  * @property string $stock_base
  * @property string $stock_threshold
@@ -30,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Product extends Model
 {
+    public const string IMAGE_UPLOAD_DIRECTORY = 'product-images';
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
@@ -45,6 +50,51 @@ class Product extends Model
     public static function nameKey(string $name): string
     {
         return mb_substr(Category::nameKey($name), 0, 450);
+    }
+
+    /** @param Builder<Product> $query */
+    #[Scope]
+    protected function availableForCatalog(Builder $query): void
+    {
+        $query->where('status', ProductStatus::Active->value)
+            ->whereHas('category', static fn (Builder $category) => $category->whereNull('archived_at')->where('is_active', true));
+    }
+
+    /** @param Builder<Product> $query */
+    #[Scope]
+    protected function withoutArchived(Builder $query): void
+    {
+        $query->whereRelation('category', 'archived_at', null);
+    }
+
+    public function resolveRouteBinding(mixed $value, mixed $field = null): ?self
+    {
+        return self::query()->withoutArchived()->where($field ?? $this->getRouteKeyName(), $value)->first();
+    }
+
+    /** @param Builder<Product> $query */
+    #[Scope]
+    protected function matchingCatalogName(Builder $query, string $search): void
+    {
+        $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_', '[' => '![']).'%';
+        $query->whereRaw("name_key LIKE ? ESCAPE '!'", [$pattern]);
+    }
+
+    public function referenceImageUrl(): ?string
+    {
+        $uploadedPath = $this->uploadedImagePath();
+        if ($uploadedPath !== null) {
+            return route('products.image', ['product' => $this, 'filename' => basename($uploadedPath)]);
+        }
+
+        return $this->reference_image_path === null ? null : asset($this->reference_image_path);
+    }
+
+    public function uploadedImagePath(): ?string
+    {
+        $path = $this->reference_image_path;
+
+        return $path !== null && str_starts_with($path, self::IMAGE_UPLOAD_DIRECTORY.'/') ? $path : null;
     }
 
     /** @return BelongsTo<Category, $this> */
@@ -69,6 +119,10 @@ class Product extends Model
     {
         if ($this->type !== ProductType::Clothing) {
             return $this->stock_base;
+        }
+
+        if (! $this->relationLoaded('sizes')) {
+            return (string) $this->sizes()->sum('stock');
         }
 
         return (string) $this->sizes->reduce(static fn (int $stock, ProductSize $size): int => $stock + $size->stock, 0);

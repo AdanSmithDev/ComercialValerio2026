@@ -5,7 +5,7 @@
 @section('body-class', 'user-management')
 
 @section('content')
-    <x-modules.page-heading title="Empleados" description="Administre los datos, el acceso y las credenciales de empleados.">
+    <x-modules.page-heading title="Empleados" description="Personal y cuentas de acceso.">
         <x-slot:actions>
             @metisDemo
                 <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-metis-action disabled data-bs-target="#employee-preview">
@@ -52,14 +52,12 @@
                 <td class="text-break">{{ $employee->username ?? '—' }}</td>
                 <td><span @class(['badge', 'text-bg-success' => $employee->is_active, 'text-bg-secondary' => ! $employee->is_active])>{{ $employee->is_active ? 'Activo' : 'Inactivo' }}</span></td>
                 <td>{{ $employee->last_login_at?->format('d/m/Y H:i') ?? '—' }}</td>
-                <td>
-                    <div class="d-flex flex-wrap gap-1">
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.employees.edit', $employee) }}">Editar<span class="visually-hidden"> {{ $employee->name }}</span></a>
-                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.employees.credentials.edit', $employee) }}">Credenciales<span class="visually-hidden"> de {{ $employee->name }}</span></a>
-                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.employees.status.confirm', $employee) }}">{{ $employee->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> {{ $employee->name }}</span></a>
-                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.employees.delete.confirm', $employee) }}">Eliminar<span class="visually-hidden"> {{ $employee->name }}</span></a>
-                    </div>
-                </td>
+                <x-modules.row-actions>
+                    <x-modules.row-action :href="route('admin.employees.edit', $employee)" icon="pencil" tone="edit">Editar<span class="visually-hidden"> {{ $employee->name }}</span></x-modules.row-action>
+                    <x-modules.row-action :href="route('admin.employees.credentials.edit', $employee)" icon="key">Credenciales<span class="visually-hidden"> de {{ $employee->name }}</span></x-modules.row-action>
+                    <x-modules.row-action :href="route('admin.employees.status.confirm', $employee)" icon="power" :tone="$employee->is_active ? 'secondary' : 'success'">{{ $employee->is_active ? 'Desactivar' : 'Reactivar' }}<span class="visually-hidden"> {{ $employee->name }}</span></x-modules.row-action>
+                    <x-modules.row-action :href="route('admin.employees.delete.confirm', $employee)" icon="trash" tone="danger">Eliminar<span class="visually-hidden"> {{ $employee->name }}</span></x-modules.row-action>
+                </x-modules.row-actions>
             </tr>
         @endforeach
     </x-modules.records>

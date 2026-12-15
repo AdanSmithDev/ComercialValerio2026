@@ -19,7 +19,7 @@
             <form method="post" action="{{ route('customers.status', $customer) }}">
                 @csrf
                 @method('PATCH')
-                <button class="btn {{ $customer->is_active ? 'btn-warning' : 'btn-primary' }}" type="submit">Confirmar {{ $customer->is_active ? 'desactivación' : 'reactivación' }}</button>
+                <button class="btn {{ $customer->is_active ? 'btn-warning' : 'btn-success' }}" type="submit">Confirmar {{ $customer->is_active ? 'desactivación' : 'reactivación' }}</button>
             </form>
             <a class="btn btn-outline-secondary" href="{{ route('customers.index') }}">Cancelar</a>
         </div>

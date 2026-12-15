@@ -1,4 +1,5 @@
 import Modal from 'bootstrap/js/dist/modal';
+import { tableSearchDelay } from '../components/table-filters.js';
 import { getRows } from './fixtures.js';
 
 const normalize = value => String(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es');
@@ -7,6 +8,8 @@ export function createRegistry(route) {
     return () => ({
         rows: getRows(route),
         filters: {},
+        appliedFilters: {},
+        filterTimer: null,
         sortColumn: 0,
         direction: 1,
         viewMode: 'list',
@@ -20,8 +23,15 @@ export function createRegistry(route) {
         },
 
         filterRows() {
+            window.clearTimeout(this.filterTimer);
+            this.appliedFilters = { ...this.filters };
             this.currentPage = 1;
             this.selected = [];
+        },
+
+        scheduleFilters() {
+            window.clearTimeout(this.filterTimer);
+            this.filterTimer = window.setTimeout(() => this.filterRows(), tableSearchDelay);
         },
 
         clearFilters() {
@@ -30,9 +40,9 @@ export function createRegistry(route) {
         },
 
         get filteredRows() {
-            const query = normalize(this.filters.q ?? '').trim();
+            const query = normalize(this.appliedFilters.q ?? '').trim();
             const matches = this.rows.filter(row => row.cells.some(value => normalize(value).includes(query))
-                && Object.entries(this.filters).every(([key, value]) => {
+                && Object.entries(this.appliedFilters).every(([key, value]) => {
                     if (key === 'q' || key === 'limit' || !value) return true;
                     if (key === 'from') return row.filters.date >= value;
                     if (key === 'to') return row.filters.date <= value;
@@ -42,7 +52,7 @@ export function createRegistry(route) {
                 .sort((a, b) => this.direction * String(a.cells[this.sortColumn]).localeCompare(
                     String(b.cells[this.sortColumn]), 'es', { numeric: true },
                 ));
-            const limit = Number(this.filters.limit);
+            const limit = Number(this.appliedFilters.limit);
             return Number.isSafeInteger(limit) && limit > 0 ? matches.slice(0, limit) : matches;
         },
 
@@ -85,8 +95,7 @@ export function createRegistry(route) {
         openDetail(row, button) {
             this.detail = row;
             const modal = this.$refs.detailModal;
-            const trigger = button.closest('.dropdown')?.querySelector('[data-bs-toggle="dropdown"]') ?? button;
-            modal.addEventListener('hidden.bs.modal', () => trigger.focus(), { once: true });
+            modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
             Modal.getOrCreateInstance(modal).show();
         },
     });

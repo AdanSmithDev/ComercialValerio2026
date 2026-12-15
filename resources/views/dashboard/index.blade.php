@@ -3,11 +3,8 @@
 @section('title', 'Dashboard')
 
 @section('content')
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 mb-0">Dashboard</h1>
-            <p class="text-muted mb-0">{{ auth()->user()->name }} · {{ auth()->user()->role === 'Administrator' ? 'Acceso de Administrador' : 'Acceso de Empleado' }}</p>
-        </div>
+    <x-modules.page-heading title="Dashboard" :description="auth()->user()->name.' · '.(auth()->user()->role === 'Administrator' ? 'Acceso de Administrador' : 'Acceso de Empleado')">
+        <x-slot:actions>
         @metisDemo
         <div class="d-flex gap-2 flex-shrink-0">
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-metis-action disabled data-bs-target="#newItemModal" aria-label="Nuevo registro">
@@ -30,7 +27,14 @@
                 <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Nuevo cliente
             </a>
         @endmetisDemo
-    </div>
+        </x-slot:actions>
+    </x-modules.page-heading>
+
+    @if ($lastAccessAuditFailure)
+        <p class="alert alert-warning" role="status">
+            La bitácora no pudo registrar un acceso el {{ $lastAccessAuditFailure }}.
+        </p>
+    @endif
 
     @metisDemo
     <section class="row g-3 g-lg-4 mb-4" aria-label="Resumen de operaciones">
@@ -43,16 +47,7 @@
 
     <div class="row g-4 mb-4">
         <div class="col-lg-8">
-            <x-ui.chart-card title="Resumen de ventas" chart="revenueChart" :height="320">
-                <x-slot:actions>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Periodo de ventas">
-                        @foreach (['7d' => '7D', '30d' => '30D', '90d' => '90D', '1y' => '1A'] as $period => $label)
-                            <button type="button" @class(['btn btn-outline-primary', 'active' => $loop->first])
-                                    data-chart-period="{{ $period }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
-                        @endforeach
-                    </div>
-                </x-slot:actions>
-            </x-ui.chart-card>
+            <x-ui.dashboard-revenue />
         </div>
         <div class="col-lg-4">
             <section class="card card-fill-row">
@@ -92,23 +87,90 @@
     </div>
 
     <div class="row g-4">
-        <div class="col-12"><x-ui.chart-card title="Ventas por categoría" chart="salesByLocationChart" :height="400" /></div>
+        <div class="col-12"><x-ui.chart-card title="Ventas por categoría" description="Importes de muestra en soles" chart="salesByCategoryChart" :height="0" /></div>
     </div>
 
     <x-ui.quick-add />
     @else
-        <section class="row g-3 mb-4" aria-label="Resumen de operaciones">
-            <div class="col-sm-6 col-xl-4">
-                <x-ui.stat-card title="Clientes registrados" icon="users" variant="primary" :value="$customerCount" />
+        <section class="row row-cols-1 row-cols-sm-2 {{ auth()->user()->can('access-administration') ? 'row-cols-xl-4' : 'row-cols-lg-3' }} g-3 mb-4" aria-label="Resumen de operaciones">
+            <div class="col">
+                <x-ui.stat-card title="Clientes registrados" icon="users" variant="primary" tone="aqua" :value="$customerCount" />
             </div>
-            <div class="col-sm-6 col-xl-4">
-                <x-ui.stat-card title="Productos activos" icon="package" variant="success" :value="$activeProductCount" />
+            <div class="col">
+                <x-ui.stat-card title="Productos activos" icon="package" variant="success" tone="blue" :value="$activeProductCount" />
+            </div>
+            <div class="col">
+                <x-ui.stat-card title="Pedidos en proceso" icon="truck" variant="primary" tone="amber" :value="$pendingOrders" />
             </div>
             @can('access-administration')
-                <div class="col-sm-6 col-xl-4">
-                    <x-ui.stat-card title="Alertas pendientes" icon="activity" variant="warning" :value="$pendingStockAlerts" />
+                <div class="col">
+                    <x-ui.stat-card title="Alertas pendientes" icon="activity" variant="warning" tone="coral" :value="$pendingStockAlerts" />
                 </div>
             @endcan
+        </section>
+
+        <div class="dashboard-charts row g-4 mb-4" data-dashboard-charts="{{ json_encode($dashboardCharts, JSON_THROW_ON_ERROR) }}">
+            <div class="col-xl-8">
+                <x-ui.dashboard-revenue />
+            </div>
+            <div class="col-xl-4">
+                <x-ui.chart-card title="Pedidos por estado" description="Distribución de pedidos actuales" chart="orderStatusChart" :height="300" class="h-100" />
+            </div>
+            <div class="col-lg-7">
+                <x-ui.chart-card title="Nuevos clientes (7 días)" chart="userGrowthChart" :height="280" class="h-100" />
+            </div>
+            <div class="col-lg-5">
+                <x-ui.chart-card title="Estado del inventario" chart="storageStatusChart" :height="280" class="h-100" />
+            </div>
+            <div class="col-12">
+                <x-ui.chart-card title="Ventas por categoría (30 días)" description="Importes en soles" chart="salesByCategoryChart" :height="0" />
+            </div>
+        </div>
+
+        <section class="card mb-4" aria-labelledby="dashboard-activity-title" data-table-filter-scope>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h2 class="h5 mb-1" id="dashboard-activity-title">Actividad comercial</h2>
+                    <p class="small text-body-secondary mb-0">Ventas completadas y pedidos entregados.</p>
+                </div>
+                <x-modules.filters route="dashboard">
+                    <div class="col-auto">
+                        <label class="form-label small mb-1" for="activity-days">Periodo</label>
+                        <select class="form-select form-select-sm" id="activity-days" name="days">
+                            <option value="7" @selected($activityDays === 7)>Últimos 7 días</option>
+                            <option value="30" @selected($activityDays === 30)>Últimos 30 días</option>
+                        </select>
+                    </div>
+                </x-modules.filters>
+            </div>
+            <div class="card-body">
+                <div class="d-flex gap-4 flex-wrap mb-2" data-table-filter-part="activity-totals">
+                    <div><span class="text-body-secondary small d-block">Ventas completadas</span><strong class="fs-4">{{ array_sum(array_column($activitySeries, 'Sale')) }}</strong></div>
+                    <div><span class="text-body-secondary small d-block">Pedidos entregados</span><strong class="fs-4">{{ array_sum(array_column($activitySeries, 'Order')) }}</strong></div>
+                    <div><a class="small d-block" href="{{ route('orders.index', ['status' => 'InProgress']) }}">Pedidos en proceso</a><strong class="fs-4">{{ $pendingOrders }}</strong></div>
+                </div>
+                <div hidden data-activity-chart-source data-table-filter-part="activity-series">{{ json_encode($activityCount > 0 ? $activitySeries : [], JSON_THROW_ON_ERROR) }}</div>
+                <div data-activity-chart hidden></div>
+                <div data-table-filter-part="activity-details">
+                    @if ($activityCount > 0)
+                        <details>
+                            <summary>Ver datos por fecha</summary>
+                            <div class="table-responsive">
+                                <table class="table table-sm mt-2" aria-label="Actividad comercial por fecha">
+                                    <thead><tr><th scope="col">Fecha</th><th scope="col">Ventas</th><th scope="col">Entregas</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($activitySeries as $entry)
+                                            <tr><th scope="row">{{ $entry['label'] }}</th><td>{{ $entry['Sale'] }}</td><td>{{ $entry['Order'] }}</td></tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    @else
+                        <p class="text-body-secondary mb-0">Aún no hay ventas completadas ni entregas en este periodo.</p>
+                    @endif
+                </div>
+            </div>
         </section>
         <section class="card" aria-labelledby="catalog-overview">
             <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
@@ -122,14 +184,21 @@
             </div>
             <div class="card-body">
                 @if ($productCount > 0)
-                    <div data-stock-chart="{{ json_encode($catalogSeries, JSON_THROW_ON_ERROR) }}" aria-hidden="true"></div>
-                    <dl class="d-flex flex-wrap justify-content-center gap-3 mb-0">
-                        @foreach ($catalogSeries as $series)
-                            <div class="d-flex align-items-center gap-2">
-                                <dt class="fw-normal">{{ $series['label'] }}</dt><dd class="fw-semibold mb-0">{{ $series['count'] }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
+                    <div class="row align-items-center g-3">
+                        <div class="col-12 col-md-7 order-2 order-md-1">
+                            <div data-stock-chart="{{ json_encode($catalogSeries, JSON_THROW_ON_ERROR) }}"></div>
+                        </div>
+                        <div class="col-12 col-md-5 order-1 order-md-2">
+                            <dl class="dashboard-breakdown mb-0">
+                                @foreach ($catalogSeries as $series)
+                                    <div class="d-flex justify-content-between align-items-center gap-3 border-bottom px-2">
+                                        <dt class="fw-normal">{{ $series['label'] }}</dt>
+                                        <dd class="fw-semibold mb-0">{{ $series['count'] }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    </div>
                 @else
                     <p class="mb-0 text-body-secondary">No hay productos registrados.</p>
                 @endif

@@ -25,6 +25,8 @@ test('RF-018, RF-023 y RF-024 registran tallas, filtran en vivo y muestran el de
     await page.getByLabel('Nombre', { exact: true }).fill(name);
     await page.getByLabel('Categoría', { exact: true }).selectOption({ label: category });
     await page.getByLabel('Precio estándar').fill('12.50');
+    await page.getByLabel('Agregar imagen').setInputFiles('public/catalog-media/references/polo-algodon.jpg');
+    await expect(page.getByRole('img', { name: 'Vista previa de la imagen' })).toBeVisible();
     await page.getByLabel('Talla', { exact: true }).fill('M');
     await page.getByLabel('Stock de la talla').fill('3');
     await page.getByRole('button', { name: 'Agregar talla' }).click();
@@ -32,8 +34,23 @@ test('RF-018, RF-023 y RF-024 registran tallas, filtran en vivo y muestran el de
     await page.getByLabel('Stock de la talla').nth(1).fill('2');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-    await expect(page.getByRole('main')).toContainText('5 unidad');
+    const details = page.getByRole('region', { name: 'Ficha del producto' });
+    await expect(details).toContainText('5 unidades');
+    const photo = details.getByRole('img', { name });
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    const firstImage = await photo.getAttribute('src');
+    const actions = details.getByRole('group', { name: 'Acciones del producto' });
+    await expect(actions.getByRole('link')).toHaveText(['Editar producto', 'Desactivar producto', 'Eliminar producto']);
     await expect(page.getByRole('table', { name: 'Tallas' })).toContainText('M');
+
+    await actions.getByRole('link', { name: 'Editar producto' }).click();
+    await expect(page.getByRole('img', { name: 'Imagen actual' })).toBeVisible();
+    await page.getByLabel('Cambiar imagen').setInputFiles('public/catalog-media/references/polo-trabajo.jpg');
+    await expect(page.getByRole('img', { name: 'Vista previa de la imagen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(photo).toBeVisible();
+    await expect(photo).not.toHaveAttribute('src', firstImage ?? '');
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
     await page.goto('/products');
     await page.getByLabel('Categoría', { exact: true }).selectOption({ label: category });

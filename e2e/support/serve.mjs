@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,18 +8,23 @@ if (!/^\d{4,5}$/.test(port ?? '')) throw new Error('Indica el puerto de pruebas.
 
 const directory = mkdtempSync(join(tmpdir(), 'cv-playwright-'));
 const database = join(directory, 'database.sqlite');
+const storage = join(directory, 'storage');
+mkdirSync(join(storage, 'framework', 'views'), { recursive: true });
 writeFileSync(database, '', { flag: 'wx' });
 
 const env = {
     ...process.env,
     APP_ENV: 'testing',
     APP_CONFIG_CACHE: join(directory, 'config.php'),
+    LARAVEL_STORAGE_PATH: storage,
     DB_CONNECTION: 'sqlite',
     DB_DATABASE: database,
     DB_URL: '',
     SESSION_DRIVER: 'cookie',
     SESSION_DOMAIN: '',
     SESSION_SECURE_COOKIE: 'false',
+    WHATSAPP_PROVIDER: 'simulated',
+    WHATSAPP_ALLOW_REAL_SENDS: 'false',
 };
 
 process.on('exit', () => rmSync(directory, { recursive: true, force: true }));

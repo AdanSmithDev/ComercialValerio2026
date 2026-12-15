@@ -24,6 +24,5 @@ import 'apexcharts/bar'; // → bar, column, barStacked, rangeBar
 import 'apexcharts/donut'; // → pie, donut, polarArea
 import 'apexcharts/radar'; // → radar
 import 'apexcharts/radialBar'; // → radialBar
-import 'apexcharts/treemap'; // → treemap
 
 export default ApexCharts;

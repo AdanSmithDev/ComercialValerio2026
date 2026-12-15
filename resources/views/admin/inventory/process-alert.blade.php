@@ -10,8 +10,8 @@
             @error('alert')
                 <div class="alert alert-warning" role="alert">{{ $message }}</div>
             @enderror
-            <p>Existencia total <strong>{{ $product->stock() }} {{ $product->unit }}</strong></p>
-            <p class="mb-0">Al confirmar, el producto quedará habilitado por debajo del umbral hasta agotar sus existencias.</p>
+            <p>Stock total <strong><x-ui.stock-quantity :value="$product->stock()" :unit="$product->unit" /></strong></p>
+            <p class="mb-0">El producto quedará activo hasta agotar el stock.</p>
         </div>
         <div class="card-footer d-flex flex-wrap gap-2">
             <form method="post" action="{{ route('admin.inventory.alerts.update', $product) }}">

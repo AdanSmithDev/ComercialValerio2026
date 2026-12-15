@@ -7,10 +7,11 @@ use App\Models\SystemParameter;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 
 class AttemptLogin
 {
+    public function __construct(private readonly AccessAuditAlert $auditAlert) {}
+
     /**
      * RF-001..004: verificar credenciales y aplicar bloqueo bajo una transacción.
      * La bitácora se escribe después: su fallo no cancela la autenticación.
@@ -75,7 +76,7 @@ class AttemptLogin
                 'user_agent' => $userAgent === null ? null : mb_substr($userAgent, 0, 500),
             ]);
         } catch (\Throwable $exception) {
-            Log::critical('No se pudo registrar un intento de acceso.', ['exception' => $exception]);
+            $this->auditAlert->reportFailure($exception);
         }
     }
 }

@@ -5,22 +5,40 @@
 @section('body-class', 'order-management')
 
 @section('content')
-    <x-modules.registry-preview title="Pedidos" description="Seguimiento de pedidos a domicilio y especiales."
-        route="orders.index" :columns="['Pedido', 'Cliente', 'Modalidad', 'Importe', 'Estado', 'Fecha']"
-        :filters="[['q', 'Buscar pedido o cliente', 'search', null], ['type', 'Modalidad', 'select', ['delivery' => 'A domicilio', 'special' => 'Especial']], ['status', 'Estado', 'select', ['processing' => 'En proceso', 'delivered' => 'Entregado', 'cancelled' => 'Cancelado']]]"
-        :statistics="[['Pedidos', 'order', 'primary'], ['Entregados', 'truck', 'success'], ['En proceso', 'order', 'warning'], ['Cancelados', 'order', 'info']]"
-        :charts="[['Pedidos por periodo', 'area', 300], ['Pedidos por estado', 'donut', 200]]"
-        empty="Los pedidos registrados aparecerán cuando se habilite el módulo.">
+    <x-modules.page-heading title="Pedidos" description="Consulta el estado, los importes y las entregas de tus pedidos.">
         <x-slot:actions>
-            <div class="dropdown">
-                <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-metis-action disabled aria-expanded="false">
-                    <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Nuevo pedido
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="{{ route('orders.create', ['metis_demo' => 1]) }}">Pedido a domicilio</a></li>
-                    <li><a class="dropdown-item" href="{{ route('orders.special.create', ['metis_demo' => 1]) }}">Pedido especial</a></li>
-                </ul>
-            </div>
+            <a class="btn btn-outline-primary" href="{{ route('orders.special.create') }}">Pedido especial</a>
+            <a class="btn btn-primary" href="{{ route('orders.create') }}"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Pedido a domicilio</a>
         </x-slot:actions>
-    </x-modules.registry-preview>
+    </x-modules.page-heading>
+
+    <x-modules.records title="Seguimiento de pedidos"
+        :columns="['Pedido', 'Cliente', 'Modalidad', 'Importe', 'Estado', 'Fecha', 'Empleado', 'Acciones']"
+        :paginator="$orders" empty="No se encontraron pedidos con estos filtros.">
+        <x-slot:filters>
+            <x-modules.filters route="orders.index">
+                <x-modules.filter-field name="q" label="Cliente" />
+                <x-modules.filter-field name="type" label="Modalidad" :options="['Delivery' => 'A domicilio', 'Special' => 'Especial']" />
+                <x-modules.filter-field name="status" label="Estado" :options="['InProgress' => 'En proceso', 'Delivered' => 'Entregado', 'Cancelled' => 'Cancelado']" />
+                <x-modules.filter-field name="from" label="Desde" type="date" />
+                <x-modules.filter-field name="to" label="Hasta" type="date" />
+                <x-modules.filter-field name="category" label="Categoría" />
+                <x-modules.filter-field name="product" label="Producto" />
+            </x-modules.filters>
+        </x-slot:filters>
+        @foreach ($orders as $order)
+            <tr>
+                <th scope="row">Pedido #{{ $order->id }}</th>
+                <td>{{ $order->customer_name }}</td>
+                <td>{{ $order->order_kind === 'Special' ? 'Especial' : 'A domicilio' }}</td>
+                <td>S/ {{ $order->net_amount }}</td>
+                <td><span @class(['badge', 'text-bg-success' => $order->status === 'Delivered', 'text-bg-warning' => $order->status === 'InProgress', 'text-bg-danger' => $order->status === 'Cancelled'])>{{ $order->statusLabel() }}</span></td>
+                <td>{{ \Carbon\CarbonImmutable::parse($order->occurred_at, 'UTC')->setTimezone(config('app.timezone'))->format('d/m/Y H:i') }}</td>
+                <td>{{ $order->employee->name }}</td>
+                <x-modules.row-actions>
+                    <x-modules.row-action :href="route('orders.show', $order)" icon="eye">Ver detalle<span class="visually-hidden"> del pedido #{{ $order->id }}</span></x-modules.row-action>
+                </x-modules.row-actions>
+            </tr>
+        @endforeach
+    </x-modules.records>
 @endsection

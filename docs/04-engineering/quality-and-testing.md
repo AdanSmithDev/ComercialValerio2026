@@ -20,7 +20,7 @@ Los comandos y versiones están centralizados en `tooling.md`.
 |---|---|---|
 | Unit | Value Objects, enums, cálculos, transiciones y reglas puras | Pest |
 | Feature | HTTP, Form Requests, Policies, Actions, Eloquent, eventos, jobs y JSON | Pest + helpers Laravel |
-| Integración SQL Server | locks, decimales, collation, FKs, índices y concurrencia | Pest contra SQL Server |
+| Integración PostgreSQL | migraciones, reglas comerciales diferibles, decimales, FKs y bloqueos | `composer test:pgsql` |
 | Contrato API | status, JSON, errores, idempotencia y autorización | Pest Feature |
 | E2E | flujos visibles, teclado y motores de navegador | Playwright |
 | Rendimiento | p95, reportes y concurrencia de hasta 3 usuarios | herramienta de carga a seleccionar + profiling |
@@ -74,6 +74,6 @@ Playwright tiene 2 casos básicos (inicio y salud), ejecutados en 4 perfiles: 8 
 
 El pipeline `.github/workflows/quality.yml` instala los lockfiles, audita dependencias, ejecuta calidad PHP, build y E2E, y conserva reportes durante 14 días. La ejecución en GitHub queda pendiente de publicar los cambios con autorización; verificar localmente no prueba que el runner remoto haya pasado.
 
-Se mantienen pendientes las pruebas funcionales, SQL Server, concurrencia, accesibilidad completa, carga, backups y recuperación. Recorrido y resultados: [README educativo de etapa 01](../06-aprendizaje/etapa-01/README.md).
+En la etapa 01 quedaron pendientes las pruebas funcionales, integración con el motor de producción, concurrencia, accesibilidad completa, carga y recuperación. [README educativo de etapa 01](../06-aprendizaje/etapa-01/README.md).
 
 Referencia: [pruebas y cobertura en Laravel 13](https://laravel.com/docs/13.x/testing).

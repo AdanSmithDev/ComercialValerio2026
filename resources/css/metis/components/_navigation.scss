@@ -37,6 +37,11 @@
         }
       }
 
+      &:focus-visible {
+        outline: 2px solid var(--bs-primary-text-emphasis);
+        outline-offset: -2px;
+      }
+
       // Active state: neutral fill + full-strength ink, with a 2px accent rail as
       // the only chroma. The old treatment filled the pill with primary-subtle
       // AND coloured the label AND the icon AND drew a bar — four signals for one
@@ -181,17 +186,20 @@
 
 // Top Navigation
 .admin-header {
-  .navbar-brand {
-    font-weight: 700;
-    font-size: 1.25rem;
+  .valerio-header-mark {
+    flex: 0 0 auto;
+    width: 2.55rem;
+    height: auto;
+  }
+
+  .valerio-header-wordmark {
+    padding-inline-start: .5rem;
+    border-inline-start: 1px solid var(--valerio-selection-border);
 
     img {
-      margin-right: 0.5rem;
-    }
-
-    .h4 {
-      font-size: 1.125rem;
-      letter-spacing: -0.01em;
+      display: block;
+      width: 6.25rem;
+      height: auto;
     }
   }
 
@@ -422,12 +430,6 @@
       flex-wrap: nowrap;
     }
 
-    .navbar-brand {
-      h1 {
-        font-size: 1.125rem;
-      }
-    }
-
     // Hide search on small screens
     .search-container {
       display: none;
@@ -458,21 +460,16 @@
   }
 }
 
-// Narrow phones (< sm): drop the brand text "Metis" so the logo, hamburger, and
-// 3 right-side icons all comfortably fit on one row, and shrink button padding.
+// Narrow phones keep the header controls on one row.
 @media (max-width: 575.98px) {
   .admin-header {
-    .navbar-brand .h4 {
-      display: none;
-    }
-
-    .navbar-brand img {
-      margin-right: 0;
-    }
-
     .navbar-nav .btn {
       --bs-btn-padding-x: 0.5rem;
       --bs-btn-padding-y: 0.375rem;
     }
   }
+}
+
+@media (max-width: 359.98px) {
+  .admin-header .navbar-brand { margin-inline-end: .25rem; }
 }

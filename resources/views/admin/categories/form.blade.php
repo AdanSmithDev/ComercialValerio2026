@@ -7,7 +7,7 @@
 @section('content')
     <x-modules.page-heading :title="$category ? 'Editar categoría' : 'Nueva categoría'" description="Asigna un nombre único para identificarla en el catálogo." />
 
-    <form class="card" method="post" action="{{ $category ? route('admin.categories.update', $category) : route('admin.categories.store') }}">
+    <form class="card" method="post" enctype="multipart/form-data" action="{{ $category ? route('admin.categories.update', $category) : route('admin.categories.store') }}">
         @csrf
         @if ($category)
             @method('PUT')
@@ -29,6 +29,10 @@
                 @error('description')
                     <div class="invalid-feedback" id="description-error">{{ $message }}</div>
                 @enderror
+            </div>
+            <div class="mt-3">
+                <p class="form-label mb-2">Imagen (opcional)</p>
+                <x-modules.image-upload :current-image="$category?->imageUrl()" />
             </div>
         </div>
         <div class="card-footer d-flex gap-2">
