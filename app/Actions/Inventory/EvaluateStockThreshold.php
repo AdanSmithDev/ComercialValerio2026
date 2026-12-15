@@ -32,6 +32,7 @@ class EvaluateStockThreshold
                 'product_id' => $product->getKey(),
                 'stock_base' => (string) $stock,
                 'stock_threshold' => $product->stock_threshold,
+                'created_at' => InventoryTimestamp::format(now('UTC')),
             ]);
         }
 

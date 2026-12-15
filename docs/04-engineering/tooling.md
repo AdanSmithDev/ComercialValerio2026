@@ -83,6 +83,8 @@ El script de cobertura activa Xdebug para esa ejecución. Para cambios focalizad
 
 Las pruebas HTTP de Pest en SQLite y PostgreSQL usan `withoutVite()` porque comprueban respuestas y persistencia sin depender del manifiesto de recursos. Playwright usa los recursos reales que genera `npm run build` en el workflow.
 
+El paso de aislamiento ejecuta Pest directamente con las variables de conexión inválidas. El paso anterior de `composer quality` ya limpia la configuración cacheada. La prueba de reversión de ventas de PostgreSQL fija una hora con fracción de segundo para comprobar que la alerta pueda crearse y procesarse en el mismo segundo con la restricción de fechas activa.
+
 ### Larastan + PHPStan
 
 ```powershell

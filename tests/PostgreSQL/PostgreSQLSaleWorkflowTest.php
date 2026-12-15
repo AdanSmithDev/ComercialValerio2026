@@ -50,6 +50,8 @@ test('RF-030 RF-033 RF-039 commits a sale and its reversal through Laravel with 
     $customer = Customer::factory()->create();
     $actor = User::factory()->create();
     $product = Product::factory()->create(['name' => 'Café de los Andes', 'stock_base' => '2']);
+    $time = now('UTC')->setMicrosecond(750_000);
+    $this->travelTo($time);
     $payload = [
         'submission_id' => (string) Str::uuid(), 'customer_id' => $customer->id,
         'lines' => [['product_id' => $product->id, 'quantity' => 1]],
@@ -59,13 +61,14 @@ test('RF-030 RF-033 RF-039 commits a sale and its reversal through Laravel with 
     $sale = DB::table('transactions')->where('submission_id', $payload['submission_id'])->sole();
     $this->postJson(route('sales.store'), $payload)->assertOk()->assertJsonPath('location', route('sales.show', $sale->id));
     $this->assertDatabaseHas('inventory_movements', ['transaction_id' => $sale->id, 'type' => 'Exit', 'base_quantity' => 1]);
-    $this->assertDatabaseHas('stock_alerts', ['product_id' => $product->id, 'processed_at' => null]);
+    $this->assertDatabaseHas('stock_alerts', ['product_id' => $product->id, 'created_at' => $time->toDateTimeString(), 'processed_at' => null]);
 
     $this->actingAs(User::factory()->create(['role' => 'Administrator']))
         ->deleteJson(route('customers.destroy', $customer))->assertUnprocessable()->assertJsonValidationErrors('customer');
     $this->get(route('admin.inventory.alerts.index', ['q' => 'CAFE', 'status' => 'pending']))
         ->assertOk()->assertSeeText('Café de los Andes');
     $this->patch(route('sales.cancel', $sale->id), ['reason' => 'Reversión de prueba'])->assertRedirectToRoute('sales.show', $sale->id);
+    $this->assertDatabaseHas('stock_alerts', ['product_id' => $product->id, 'processed_at' => $time->toDateTimeString()]);
     $this->get(route('admin.inventory.alerts.index', ['q' => 'CAFE', 'status' => 'processed']))
         ->assertOk()->assertSeeText('Café de los Andes');
     $this->assertDatabaseHas('transactions', ['id' => $sale->id, 'status' => 'Cancelled']);
