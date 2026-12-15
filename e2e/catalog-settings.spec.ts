@@ -32,9 +32,10 @@ test('RF-014 a RF-016 y RF-045 administran categorías y parámetros', async ({ 
     await expect(page.getByRole('row', { name: new RegExp(renamed) })).toContainText('Activa');
 
     await page.goto('/admin/settings');
-    await page.getByLabel('Cargo de reparto').fill('2.50');
+    const lockDuration = page.getByLabel('Duración del bloqueo (minutos)');
+    await lockDuration.fill('7');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByRole('main').getByRole('status')).toHaveText('Parámetros actualizados.');
     await page.reload();
-    await expect(page.getByLabel('Cargo de reparto')).toHaveAttribute('value', '2.50');
+    await expect(lockDuration).toHaveValue('7');
 });

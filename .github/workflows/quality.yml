@@ -87,7 +87,7 @@ jobs:
           DB_CONNECTION: must_not_be_used
           DB_DATABASE: must_not_be_used
           DB_URL: invalid://must_not_be_used
-        run: composer test -- --compact --filter=UserSecurityTest
+        run: php vendor/bin/pest --compact --filter=UserSecurityTest
       - name: Build frontend
         run: npm run build
       - name: Install test browsers

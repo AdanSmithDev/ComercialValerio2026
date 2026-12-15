@@ -81,6 +81,8 @@ composer test:types
 
 El script de cobertura activa Xdebug para esa ejecución. Para cambios focalizados se permite `--filter`, pero antes de integrar se ejecuta la suite completa. Antes de lanzar Pest directamente o `test:coverage`, ejecutar `php artisan config:clear`; `composer quality` y `composer test` ya lo hacen. `phpunit.xml` fuerza SQLite en memoria, incluso si hay variables de conexión heredadas; esto no sustituye la limpieza de una configuración cacheada.
 
+Las pruebas HTTP de Pest en SQLite y PostgreSQL usan `withoutVite()` porque comprueban respuestas y persistencia sin depender del manifiesto de recursos. Playwright usa los recursos reales que genera `npm run build` en el workflow.
+
 ### Larastan + PHPStan
 
 ```powershell

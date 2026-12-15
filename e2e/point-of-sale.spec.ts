@@ -177,7 +177,7 @@ test('RNF-004 sincroniza categorías, busca códigos y clientes y recuerda la vi
     await categorySearch.press('Enter');
     await expect(categoryPicker).toBeFocused();
     await expect(categoryPicker).toContainText('Vestimenta');
-    await expect(page.getByRole('button', { name: /Vestimenta.*1 producto/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Vestimenta 1 producto', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(catalog.getByRole('button', { name: 'Agregar Polo de algodón' })).toBeVisible();
     await expect(rice).toHaveCount(0);
     await page.getByRole('button', { name: /Todas.*productos/ }).click();
