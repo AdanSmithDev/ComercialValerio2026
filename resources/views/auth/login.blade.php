@@ -12,9 +12,11 @@
             @include('auth.aurora', ['placement' => 'bottom'])
 
             <div class="auth-topbar">
-                <a class="auth-brand" href="{{ route('home') }}">
-                    <span class="valerio-brand-mark" aria-hidden="true">V</span>
-                    <span>Comercial's Valerio</span>
+                <a class="auth-brand" href="{{ route('home') }}" aria-label="Comercial Valerio, inicio">
+                    <img class="auth-brand-mark" src="{{ asset('brand/valerio-header-icon.png') }}" alt="" width="128" height="128">
+                    <span class="auth-brand-wordmark">
+                        <img src="{{ asset('brand/valerio-header-wordmark.png') }}" alt="" width="300" height="127">
+                    </span>
                 </a>
                 <x-layout.theme-toggle class="btn btn-sm btn-outline-secondary" />
             </div>
@@ -22,8 +24,10 @@
             <div class="auth-body" x-data="loginForm">
                 <div class="auth-heading">
                     <span class="auth-heading-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
-                    <h1>Ingresar</h1>
-                    <p>Accede con tu cuenta de trabajo.</p>
+                    <div>
+                        <h1>Ingresar</h1>
+                        <p>Accede con tu cuenta de trabajo.</p>
+                    </div>
                 </div>
 
                 @if ($errors->any())
@@ -72,9 +76,8 @@
         </main>
 
         <aside class="auth-presentation" aria-label="Comercial's Valerio">
-            <div class="auth-photo-brand"><span class="valerio-brand-mark" aria-hidden="true">V</span> Valerio</div>
             <div>
-                <p class="auth-photo-title">Sistema de gestión<br>para tu comercial</p>
+                <p class="auth-photo-title">El corazón digital<br> de tu negocio</p>
                 <ul class="auth-features list-unstyled">
                     <li><span class="auth-feature-icon"><x-icon name="cart" /></span><span><strong>Ventas</strong><small>Controla tus ventas</small></span></li>
                     <li><span class="auth-feature-icon"><x-icon name="boxes" /></span><span><strong>Inventario</strong><small>Gestiona tus productos</small></span></li>
