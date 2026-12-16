@@ -2,7 +2,7 @@
 
 namespace App\Actions\Sales;
 
-use App\Actions\Inventory\EvaluateStockThreshold;
+use App\Actions\Commerce\CommercialStock;
 use App\Actions\Inventory\InventoryTimestamp;
 use App\Domain\Inventory\MovementType;
 use App\Models\CommercialTransaction;
@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class CancelSale
 {
-    public function __construct(private readonly EvaluateStockThreshold $threshold) {}
+    public function __construct(private readonly CommercialStock $stock) {}
 
     /** RF-033 / CU-31: reverse the exact recorded exits, using their historical quantities. */
     public function handle(int $id, User $user, string $reason): void
@@ -42,7 +42,7 @@ class CancelSale
 
             foreach ($exits as $exit) {
                 $product = $products->get($exit->product_id) ?? throw new \LogicException('Producto de la salida no encontrado.');
-                $this->restoreStock($product, $exit->product_size_id, BigDecimal::of($exit->base_quantity));
+                $this->stock->applyStockDelta($product, $exit->product_size_id, BigDecimal::of($exit->base_quantity), 'reason');
                 $reversal = $exit->getAttributes();
                 unset($reversal['id']);
                 DB::table('inventory_movements')->insert(array_replace($reversal, [
@@ -54,9 +54,7 @@ class CancelSale
             }
 
             foreach ($products as $product) {
-                $product->lock_version++;
-                $product->save();
-                $this->threshold->handle($product);
+                $this->stock->refreshAvailability($product);
             }
 
             $sale->update([
@@ -64,21 +62,5 @@ class CancelSale
                 'cancelled_by' => $actor->id, 'cancellation_reason' => $reason,
             ]);
         }, 3);
-    }
-
-    private function restoreStock(Product $product, ?int $sizeId, BigDecimal $quantity): void
-    {
-        $size = $sizeId === null ? null : $product->sizes()->lockForUpdate()->findOrFail($sizeId);
-        $stock = BigDecimal::of($size->stock ?? $product->stock_base)->plus($quantity);
-
-        if ($stock->isGreaterThan($size === null ? '99999999999.9999' : '2147483647')) {
-            throw ValidationException::withMessages(['reason' => 'La devolución supera el stock máximo de '.$product->name.'.']);
-        }
-
-        if ($size === null) {
-            $product->stock_base = (string) $stock->toScale(4);
-        } else {
-            $size->forceFill(['stock' => $stock->toInt(), 'lock_version' => DB::raw('lock_version + 1')])->save();
-        }
     }
 }

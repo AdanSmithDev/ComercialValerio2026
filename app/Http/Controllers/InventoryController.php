@@ -21,9 +21,7 @@ class InventoryController extends Controller
         $search = $request->query('q');
         $query = Product::query()->withoutArchived()->with(['category:id,name', 'sizes', 'presentations']);
         if (is_string($search) && $search !== '') {
-            $term = Product::nameKey(mb_substr($search, 0, 120));
-            $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_', '[' => '![']).'%';
-            $query->whereRaw("name_key LIKE ? ESCAPE '!'", [$pattern]);
+            $query->matchingCatalogName(Product::nameKey(mb_substr($search, 0, 120)));
         }
 
         return view('inventory.index', [

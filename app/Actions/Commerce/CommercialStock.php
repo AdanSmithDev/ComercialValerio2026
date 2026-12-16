@@ -61,18 +61,32 @@ class CommercialStock
     /** @param Item $item */
     public function move(Product $product, array $item, int $transaction, int $actor, string $time, ?string $reason = null): void
     {
-        $sizeId = $item['product_size_id'];
+        $quantity = BigDecimal::of($item['base_quantity']);
+        $this->applyStockDelta($product, $item['product_size_id'], $reason === null ? $quantity->negated() : $quantity, 'lines');
+
+        DB::table('inventory_movements')->insert([
+            'transaction_id' => $transaction, 'user_id' => $actor,
+            'type' => $reason === null ? MovementType::Exit->value : MovementType::Cancellation->value,
+            'product_id' => $product->id, 'product_type' => $item['product_type'],
+            'product_size_id' => $item['product_size_id'], 'product_presentation_id' => $item['product_presentation_id'],
+            'variant_label' => $item['variant_label'], 'unit' => $item['unit'], 'quantity' => $item['quantity'],
+            'presentation_quantity' => $item['presentation_quantity'], 'base_quantity' => $item['base_quantity'],
+            'reason' => $reason, 'created_at' => $time,
+        ]);
+    }
+
+    /** The caller holds the product lock and refreshes availability after posting the movements. */
+    public function applyStockDelta(Product $product, ?int $sizeId, BigDecimal $delta, string $errorField): void
+    {
         $size = $sizeId === null ? null : $product->sizes()->lockForUpdate()->findOrFail($sizeId);
-        $before = BigDecimal::of($size->stock ?? $product->stock_base);
-        $quantity = $item['base_quantity'];
-        $after = $reason === null ? $before->minus($quantity) : $before->plus($quantity);
+        $after = BigDecimal::of($size->stock ?? $product->stock_base)->plus($delta);
 
         if ($after->isNegative()) {
-            throw new CommercialConflict('INSUFFICIENT_STOCK', 'lines', 'El stock de '.$product->name.' ya no alcanza para esta operación.');
+            throw new CommercialConflict('INSUFFICIENT_STOCK', $errorField, 'El stock de '.$product->name.' ya no alcanza para esta operación.');
         }
 
         if ($after->isGreaterThan($size === null ? '99999999999.9999' : '2147483647')) {
-            throw ValidationException::withMessages(['lines' => 'La devolución supera el stock máximo de '.$product->name.'.']);
+            throw ValidationException::withMessages([$errorField => 'La devolución supera el stock máximo de '.$product->name.'.']);
         }
 
         if ($size === null) {
@@ -80,16 +94,6 @@ class CommercialStock
         } else {
             $size->forceFill(['stock' => $after->toInt(), 'lock_version' => DB::raw('lock_version + 1')])->save();
         }
-
-        DB::table('inventory_movements')->insert([
-            'transaction_id' => $transaction, 'user_id' => $actor,
-            'type' => $reason === null ? MovementType::Exit->value : MovementType::Cancellation->value,
-            'product_id' => $product->id, 'product_type' => $item['product_type'],
-            'product_size_id' => $sizeId, 'product_presentation_id' => $item['product_presentation_id'],
-            'variant_label' => $item['variant_label'], 'unit' => $item['unit'], 'quantity' => $item['quantity'],
-            'presentation_quantity' => $item['presentation_quantity'], 'base_quantity' => $quantity,
-            'reason' => $reason, 'created_at' => $time,
-        ]);
     }
 
     public function refreshAvailability(Product $product): void
